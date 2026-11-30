@@ -1756,6 +1756,7 @@ export function CanvasEditor() {
   // Auto-Layout DAG into neat left-to-right columns (and refit Frames around their enclosed nodes)
   const handleAutoLayout = useCallback(() => {
     pushHistory(projectRef.current);
+    setLeftDrawer(null);
     setProject((cur) => {
       const workNodes = cur.nodes.filter((n) => n.kind !== "frame" && n.kind !== "note");
       const frameNodes = cur.nodes.filter((n) => n.kind === "frame");
@@ -1785,8 +1786,51 @@ export function CanvasEditor() {
         });
       }
 
+      // 分类竖排：角色卡 → 道具卡 → 场景卡 → 音频，各自竖着排成一列，列的顺序固定。
+      // 老版本只按拓扑深度分列，资产卡被上下游关系打散，一眼看过去全是乱的。
+      const assetBucket = (n: CanvasNode): "character" | "prop" | "scene" | null => {
+        if (n.kind !== "image") return null;
+        const t = n.title.trim();
+        if (t.startsWith("角色 ·")) return "character";
+        if (t.startsWith("道具 ·")) return "prop";
+        if (t.startsWith("场景 ·")) return "scene";
+        return null;
+      };
+      const groupRules: Array<(n: CanvasNode) => boolean> = [
+        // 剧本卡永远排第一列，它是整条链路的源头
+        (n) => n.kind === "script",
+        (n) => assetBucket(n) === "character",
+        (n) => assetBucket(n) === "prop",
+        (n) => assetBucket(n) === "scene",
+        (n) => n.kind === "audio",
+      ];
+
+      const COL_START_Y = 110;
+      const COL_ROW_GAP = 40;
+      const COL_X_GAP = 104;
+      let cursorX = 96;
+      const laidOut: CanvasNode[] = [];
+      const groupedIds = new Set<string>();
+
+      groupRules.forEach((rule) => {
+        const list = workNodes.filter((n) => !groupedIds.has(n.id) && rule(n));
+        if (list.length === 0) return;
+        list.forEach((n) => groupedIds.add(n.id));
+        const colWidth = Math.max(320, ...list.map((n) => n.width));
+        // 列内按标题排序，保证每次「整理画布」结果一致，不会来回跳
+        const ordered = [...list].sort((a, b) => a.title.localeCompare(b.title));
+        let cursorY = COL_START_Y;
+        ordered.forEach((n) => {
+          laidOut.push({ ...n, x: cursorX, y: cursorY });
+          cursorY += n.height + COL_ROW_GAP;
+        });
+        cursorX += colWidth + COL_X_GAP;
+      });
+
+      // 其余节点（关键帧 / 视频 / 成片等）仍按拓扑泳道，排在分类列右侧
+      const restNodes = workNodes.filter((n) => !groupedIds.has(n.id));
       const columns = new Map<number, CanvasNode[]>();
-      workNodes.forEach((n) => {
+      restNodes.forEach((n) => {
         const col = depth.get(n.id) ?? 0;
         if (!columns.has(col)) columns.set(col, []);
         columns.get(col)!.push(n);
@@ -1796,11 +1840,10 @@ export function CanvasEditor() {
       // 缩放后端口全部叠成几个像素，反而没法连线。这里每层最多 4 个节点一栏，超出另起一栏。
       const PER_LANE = 4;
       const LANE_GAP = 56;
-      const laidOut: CanvasNode[] = [];
       const sortedCols = [...columns.keys()].sort((a, b) => a - b);
-      let cursorX = 96;
       sortedCols.forEach((colIdx) => {
-        const list = columns.get(colIdx)!;
+        // 同一层内按标题排序，关键帧/视频就会 S01→S08 顺序落位，不会打乱成 S01/S02/S07/S03
+        const list = [...columns.get(colIdx)!].sort((a, b) => a.title.localeCompare(b.title));
         const laneWidth = Math.max(320, ...list.map((n) => n.width));
         const laneCount = Math.ceil(list.length / PER_LANE);
         for (let lane = 0; lane < laneCount; lane += 1) {
@@ -1839,9 +1882,38 @@ export function CanvasEditor() {
         return placed;
       });
 
-      return { ...cur, nodes: [...refittedFrames, ...laidOut, ...laidOutNotes] };
+      const allNodes = [...refittedFrames, ...laidOut, ...laidOutNotes];
+      // 整理完直接把视图适配到新布局，不然整理后画布还停在旧位置，看着像「没生效」
+      let viewport = cur.viewport;
+      const rect = viewportRef.current?.getBoundingClientRect();
+      if (rect && allNodes.length > 0) {
+        const minX = Math.min(...allNodes.map((n) => n.x));
+        const minY = Math.min(...allNodes.map((n) => n.y));
+        const maxX = Math.max(...allNodes.map((n) => n.x + n.width));
+        const maxY = Math.max(...allNodes.map((n) => n.y + n.height));
+        const pad = 72;
+        // 整理完顺手收起「节点工具箱」抽屉，让整片布局完整露出来
+        const insetLeft = 0;
+        const usableW = Math.max(320, rect.width - insetLeft);
+        const contentW = Math.max(300, maxX - minX);
+        const contentH = Math.max(300, maxY - minY);
+        const zoom = Math.min(
+          1.15,
+          Math.max(
+            0.25,
+            Math.min((usableW - pad * 2) / contentW, (rect.height - pad * 2) / contentH)
+          )
+        );
+        viewport = {
+          x: insetLeft + (usableW - contentW * zoom) / 2 - minX * zoom,
+          y: (rect.height - contentH * zoom) / 2 - minY * zoom,
+          zoom,
+        };
+      }
+
+      return { ...cur, nodes: allNodes, viewport };
     });
-    showToast("已按拓扑链路整理画布并自动适配分组画框");
+    showToast("已按分类顺序整理：剧本 → 角色 → 道具 → 场景 → 配音 → 分镜 → 视频 → 成片");
   }, [pushHistory, showToast]);
 
   // Fit all nodes cleanly into viewport

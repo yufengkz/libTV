@@ -3,19 +3,19 @@
     "id": "proj-mx30tkvv-116",
     "name": "听器·第一章",
     "description": "空白无限画布，双击空白处即可添加任意创作节点",
-    "updatedAt": 1796045892514,
+    "updatedAt": 1796046696246,
     "viewport": {
-      "x": -1379.4317412178743,
-      "y": 474.8657727431788,
-      "zoom": 1.098890600875391
+      "x": -59.75,
+      "y": 224.125,
+      "zoom": 0.25
     },
     "nodes": [
       {
         "id": "script-mx30uhut-119",
         "kind": "script",
         "title": "第一章·剧本拆解 | 听器",
-        "x": 1660,
-        "y": -706,
+        "x": 96,
+        "y": 110,
         "width": 360,
         "height": 310,
         "status": "done",
@@ -113,155 +113,11 @@
         }
       },
       {
-        "id": "image-mx34cpcv-101",
-        "kind": "image",
-        "title": "角色 · 桑落",
-        "x": 96,
-        "y": 468,
-        "width": 330,
-        "height": 340,
-        "status": "idle",
-        "inputs": [
-          {
-            "id": "in-text",
-            "label": "提示词",
-            "type": "text"
-          },
-          {
-            "id": "in-image",
-            "label": "参考图",
-            "type": "image"
-          },
-          {
-            "id": "in-3d",
-            "label": "3D构图",
-            "type": "3d"
-          }
-        ],
-        "outputs": [
-          {
-            "id": "out-image",
-            "label": "生成图像",
-            "type": "image"
-          }
-        ],
-        "data": {
-          "model": "Seedream 5.5",
-          "imageMode": "角色三视图",
-          "aspectRatio": "16:9",
-          "resolution": "720p",
-          "batchCount": 1,
-          "cfg": 7.5,
-          "steps": 28,
-          "seed": 341152,
-          "styleTag": "电影写实",
-          "lightingPreset": "霓虹赛博双色光",
-          "prompt": "角色三视图设定卡：桑落。正面／侧面／背面三个视角并排全身站立，同一角色、同一套服装与配饰，比例与身高一致，纯浅灰背景，均匀布光，便于后续分镜做角色一致性参考。剧本依据：[人物] 桑落，祝无咎，小满；3秒｜中景｜推镜 Dolly In｜船头站着红衣女子桑落，旧绯红长衣配灰白内衬，腰间系青铜灯钩，手里拎一盏青铜灯，灯里不是火，是一只灰白羽、青蓝尾羽的雀。；｜台词：桑落（平静·沉稳缓慢）：接着。。面容与体态以剧本描述为准，服装材质要有使用痕迹（磨边、锈渍、油汗），不做美颜处理。电影感写实摄影，冷调硬光＋局部暖源，锈铁青灰与赭石配色，金属氧化与粉尘颗粒质感，浅景深，16:9 横构图，高细节，无文字、无水印。",
-          "activeImageIndex": 0
-        }
-      },
-      {
-        "id": "image-mx34cpcv-102",
-        "kind": "image",
-        "title": "角色 · 小满",
-        "x": 96,
-        "y": 856,
-        "width": 330,
-        "height": 340,
-        "status": "idle",
-        "inputs": [
-          {
-            "id": "in-text",
-            "label": "提示词",
-            "type": "text"
-          },
-          {
-            "id": "in-image",
-            "label": "参考图",
-            "type": "image"
-          },
-          {
-            "id": "in-3d",
-            "label": "3D构图",
-            "type": "3d"
-          }
-        ],
-        "outputs": [
-          {
-            "id": "out-image",
-            "label": "生成图像",
-            "type": "image"
-          }
-        ],
-        "data": {
-          "model": "Seedream 5.5",
-          "imageMode": "角色三视图",
-          "aspectRatio": "16:9",
-          "resolution": "720p",
-          "batchCount": 1,
-          "cfg": 7.5,
-          "steps": 28,
-          "seed": 960165,
-          "styleTag": "电影写实",
-          "lightingPreset": "霓虹赛博双色光",
-          "prompt": "角色三视图设定卡：小满。正面／侧面／背面三个视角并排全身站立，同一角色、同一套服装与配饰，比例与身高一致，纯浅灰背景，均匀布光，便于后续分镜做角色一致性参考。剧本依据：[人物] 桑落，祝无咎，小满；[神兽／坐骑] 衔灯雀小满；2秒｜特写｜定镜｜衔灯雀小满扑棱着翅膀飞进殿，落在祝无咎肩头，喙一张，吐出一枚青铜小钥匙，钥匙下落。。面容与体态以剧本描述为准，服装材质要有使用痕迹（磨边、锈渍、油汗），不做美颜处理。电影感写实摄影，冷调硬光＋局部暖源，锈铁青灰与赭石配色，金属氧化与粉尘颗粒质感，浅景深，16:9 横构图，高细节，无文字、无水印。",
-          "activeImageIndex": 0
-        }
-      },
-      {
-        "id": "image-mx34cpcv-103",
-        "kind": "image",
-        "title": "角色 · 裴照",
-        "x": 526,
-        "y": 795,
-        "width": 330,
-        "height": 340,
-        "status": "idle",
-        "inputs": [
-          {
-            "id": "in-text",
-            "label": "提示词",
-            "type": "text"
-          },
-          {
-            "id": "in-image",
-            "label": "参考图",
-            "type": "image"
-          },
-          {
-            "id": "in-3d",
-            "label": "3D构图",
-            "type": "3d"
-          }
-        ],
-        "outputs": [
-          {
-            "id": "out-image",
-            "label": "生成图像",
-            "type": "image"
-          }
-        ],
-        "data": {
-          "model": "Seedream 5.5",
-          "imageMode": "角色三视图",
-          "aspectRatio": "16:9",
-          "resolution": "720p",
-          "batchCount": 1,
-          "cfg": 7.5,
-          "steps": 28,
-          "seed": 888524,
-          "styleTag": "电影写实",
-          "lightingPreset": "霓虹赛博双色光",
-          "prompt": "角色三视图设定卡：裴照。正面／侧面／背面三个视角并排全身站立，同一角色、同一套服装与配饰，比例与身高一致，纯浅灰背景，均匀布光，便于后续分镜做角色一致性参考。剧本依据：[人物] 裴照，祝无咎，霍狰；3秒｜中景｜仰拍 推镜 Dolly In｜宗主裴照从殿首的座上缓缓站起身，灰白长发垂在肩前，素白与暗青层叠的长袍顺着身形落下，双手负在袖中。；2秒｜特写｜定镜｜裴照的脸，没有愤怒，只有一种被人撞破好事的、极淡的厌烦，眼底平静得发冷。；[人物] 祝无咎，霍狰，裴照。面容与体态以剧本描述为准，服装材质要有使用痕迹（磨边、锈渍、油汗），不做美颜处理。电影感写实摄影，冷调硬光＋局部暖源，锈铁青灰与赭石配色，金属氧化与粉尘颗粒质感，浅景深，16:9 横构图，高细节，无文字、无水印。",
-          "activeImageIndex": 0
-        }
-      },
-      {
         "id": "image-mx34cpcv-104",
         "kind": "image",
         "title": "角色 · 霍狰",
-        "x": 922,
-        "y": -459,
+        "x": 560,
+        "y": 110,
         "width": 330,
         "height": 340,
         "status": "done",
@@ -323,11 +179,155 @@
         "progress": 100
       },
       {
+        "id": "image-mx34cpcv-103",
+        "kind": "image",
+        "title": "角色 · 裴照",
+        "x": 560,
+        "y": 490,
+        "width": 330,
+        "height": 340,
+        "status": "idle",
+        "inputs": [
+          {
+            "id": "in-text",
+            "label": "提示词",
+            "type": "text"
+          },
+          {
+            "id": "in-image",
+            "label": "参考图",
+            "type": "image"
+          },
+          {
+            "id": "in-3d",
+            "label": "3D构图",
+            "type": "3d"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out-image",
+            "label": "生成图像",
+            "type": "image"
+          }
+        ],
+        "data": {
+          "model": "Seedream 5.5",
+          "imageMode": "角色三视图",
+          "aspectRatio": "16:9",
+          "resolution": "720p",
+          "batchCount": 1,
+          "cfg": 7.5,
+          "steps": 28,
+          "seed": 888524,
+          "styleTag": "电影写实",
+          "lightingPreset": "霓虹赛博双色光",
+          "prompt": "角色三视图设定卡：裴照。正面／侧面／背面三个视角并排全身站立，同一角色、同一套服装与配饰，比例与身高一致，纯浅灰背景，均匀布光，便于后续分镜做角色一致性参考。剧本依据：[人物] 裴照，祝无咎，霍狰；3秒｜中景｜仰拍 推镜 Dolly In｜宗主裴照从殿首的座上缓缓站起身，灰白长发垂在肩前，素白与暗青层叠的长袍顺着身形落下，双手负在袖中。；2秒｜特写｜定镜｜裴照的脸，没有愤怒，只有一种被人撞破好事的、极淡的厌烦，眼底平静得发冷。；[人物] 祝无咎，霍狰，裴照。面容与体态以剧本描述为准，服装材质要有使用痕迹（磨边、锈渍、油汗），不做美颜处理。电影感写实摄影，冷调硬光＋局部暖源，锈铁青灰与赭石配色，金属氧化与粉尘颗粒质感，浅景深，16:9 横构图，高细节，无文字、无水印。",
+          "activeImageIndex": 0
+        }
+      },
+      {
+        "id": "image-mx34cpcv-101",
+        "kind": "image",
+        "title": "角色 · 桑落",
+        "x": 560,
+        "y": 870,
+        "width": 330,
+        "height": 340,
+        "status": "idle",
+        "inputs": [
+          {
+            "id": "in-text",
+            "label": "提示词",
+            "type": "text"
+          },
+          {
+            "id": "in-image",
+            "label": "参考图",
+            "type": "image"
+          },
+          {
+            "id": "in-3d",
+            "label": "3D构图",
+            "type": "3d"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out-image",
+            "label": "生成图像",
+            "type": "image"
+          }
+        ],
+        "data": {
+          "model": "Seedream 5.5",
+          "imageMode": "角色三视图",
+          "aspectRatio": "16:9",
+          "resolution": "720p",
+          "batchCount": 1,
+          "cfg": 7.5,
+          "steps": 28,
+          "seed": 341152,
+          "styleTag": "电影写实",
+          "lightingPreset": "霓虹赛博双色光",
+          "prompt": "角色三视图设定卡：桑落。正面／侧面／背面三个视角并排全身站立，同一角色、同一套服装与配饰，比例与身高一致，纯浅灰背景，均匀布光，便于后续分镜做角色一致性参考。剧本依据：[人物] 桑落，祝无咎，小满；3秒｜中景｜推镜 Dolly In｜船头站着红衣女子桑落，旧绯红长衣配灰白内衬，腰间系青铜灯钩，手里拎一盏青铜灯，灯里不是火，是一只灰白羽、青蓝尾羽的雀。；｜台词：桑落（平静·沉稳缓慢）：接着。。面容与体态以剧本描述为准，服装材质要有使用痕迹（磨边、锈渍、油汗），不做美颜处理。电影感写实摄影，冷调硬光＋局部暖源，锈铁青灰与赭石配色，金属氧化与粉尘颗粒质感，浅景深，16:9 横构图，高细节，无文字、无水印。",
+          "activeImageIndex": 0
+        }
+      },
+      {
+        "id": "image-mx34cpcv-102",
+        "kind": "image",
+        "title": "角色 · 小满",
+        "x": 560,
+        "y": 1250,
+        "width": 330,
+        "height": 340,
+        "status": "idle",
+        "inputs": [
+          {
+            "id": "in-text",
+            "label": "提示词",
+            "type": "text"
+          },
+          {
+            "id": "in-image",
+            "label": "参考图",
+            "type": "image"
+          },
+          {
+            "id": "in-3d",
+            "label": "3D构图",
+            "type": "3d"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out-image",
+            "label": "生成图像",
+            "type": "image"
+          }
+        ],
+        "data": {
+          "model": "Seedream 5.5",
+          "imageMode": "角色三视图",
+          "aspectRatio": "16:9",
+          "resolution": "720p",
+          "batchCount": 1,
+          "cfg": 7.5,
+          "steps": 28,
+          "seed": 960165,
+          "styleTag": "电影写实",
+          "lightingPreset": "霓虹赛博双色光",
+          "prompt": "角色三视图设定卡：小满。正面／侧面／背面三个视角并排全身站立，同一角色、同一套服装与配饰，比例与身高一致，纯浅灰背景，均匀布光，便于后续分镜做角色一致性参考。剧本依据：[人物] 桑落，祝无咎，小满；[神兽／坐骑] 衔灯雀小满；2秒｜特写｜定镜｜衔灯雀小满扑棱着翅膀飞进殿，落在祝无咎肩头，喙一张，吐出一枚青铜小钥匙，钥匙下落。。面容与体态以剧本描述为准，服装材质要有使用痕迹（磨边、锈渍、油汗），不做美颜处理。电影感写实摄影，冷调硬光＋局部暖源，锈铁青灰与赭石配色，金属氧化与粉尘颗粒质感，浅景深，16:9 横构图，高细节，无文字、无水印。",
+          "activeImageIndex": 0
+        }
+      },
+      {
         "id": "image-mx34cpcv-105",
         "kind": "image",
         "title": "角色 · 祝无咎",
-        "x": 384,
-        "y": 96,
+        "x": 560,
+        "y": 1630,
         "width": 330,
         "height": 340,
         "status": "idle",
@@ -371,107 +371,11 @@
         }
       },
       {
-        "id": "image-mx34cpcv-106",
-        "kind": "image",
-        "title": "场景 · 锈河渡船（常态）",
-        "x": 537,
-        "y": 1185,
-        "width": 330,
-        "height": 340,
-        "status": "idle",
-        "inputs": [
-          {
-            "id": "in-text",
-            "label": "提示词",
-            "type": "text"
-          },
-          {
-            "id": "in-image",
-            "label": "参考图",
-            "type": "image"
-          },
-          {
-            "id": "in-3d",
-            "label": "3D构图",
-            "type": "3d"
-          }
-        ],
-        "outputs": [
-          {
-            "id": "out-image",
-            "label": "生成图像",
-            "type": "image"
-          }
-        ],
-        "data": {
-          "model": "Seedream 5.5",
-          "imageMode": "文生图",
-          "aspectRatio": "16:9",
-          "resolution": "720p",
-          "batchCount": 1,
-          "cfg": 7.5,
-          "steps": 28,
-          "seed": 578868,
-          "styleTag": "电影写实",
-          "lightingPreset": "霓虹赛博双色光",
-          "prompt": "场景设定（无人物空镜）：锈河渡船（常态）。剧本依据：[场景画面] 夜／外景／万器坑·锈河（常态）＋锈河渡船（常态）。要求空间结构清楚、材质磨损可信、主要光源方向明确，画面中不出现主要人物，便于后续分镜作为背景一致性参考。电影感写实摄影，冷调硬光＋局部暖源，锈铁青灰与赭石配色，金属氧化与粉尘颗粒质感，浅景深，16:9 横构图，高细节，无文字、无水印。",
-          "activeImageIndex": 0
-        }
-      },
-      {
-        "id": "image-mx34cpcv-107",
-        "kind": "image",
-        "title": "场景 · 万器坑·锈河（常态）",
-        "x": 992,
-        "y": 1264,
-        "width": 330,
-        "height": 340,
-        "status": "idle",
-        "inputs": [
-          {
-            "id": "in-text",
-            "label": "提示词",
-            "type": "text"
-          },
-          {
-            "id": "in-image",
-            "label": "参考图",
-            "type": "image"
-          },
-          {
-            "id": "in-3d",
-            "label": "3D构图",
-            "type": "3d"
-          }
-        ],
-        "outputs": [
-          {
-            "id": "out-image",
-            "label": "生成图像",
-            "type": "image"
-          }
-        ],
-        "data": {
-          "model": "Seedream 5.5",
-          "imageMode": "文生图",
-          "aspectRatio": "16:9",
-          "resolution": "720p",
-          "batchCount": 1,
-          "cfg": 7.5,
-          "steps": 28,
-          "seed": 341467,
-          "styleTag": "电影写实",
-          "lightingPreset": "霓虹赛博双色光",
-          "prompt": "场景设定（无人物空镜）：万器坑·锈河（常态）。剧本依据：[场景画面] 夜／外景／万器坑·锈河（常态）；[场景画面] 夜／外景／万器坑·锈河（常态）＋锈河渡船（常态）；[场景画面] 夜／内景／拾遗宗大殿（常态）＋夜／外景／万器坑·锈河（常态）。要求空间结构清楚、材质磨损可信、主要光源方向明确，画面中不出现主要人物，便于后续分镜作为背景一致性参考。电影感写实摄影，冷调硬光＋局部暖源，锈铁青灰与赭石配色，金属氧化与粉尘颗粒质感，浅景深，16:9 横构图，高细节，无文字、无水印。",
-          "activeImageIndex": 0
-        }
-      },
-      {
         "id": "image-mx34cpcv-109",
         "kind": "image",
         "title": "道具 · 薄刃长刀",
-        "x": 1516,
-        "y": -288,
+        "x": 994,
+        "y": 110,
         "width": 330,
         "height": 340,
         "status": "idle",
@@ -515,155 +419,11 @@
         }
       },
       {
-        "id": "image-mx34cpcv-110",
-        "kind": "image",
-        "title": "道具 · 衔灯雀灯盏",
-        "x": 843,
-        "y": 374,
-        "width": 330,
-        "height": 340,
-        "status": "idle",
-        "inputs": [
-          {
-            "id": "in-text",
-            "label": "提示词",
-            "type": "text"
-          },
-          {
-            "id": "in-image",
-            "label": "参考图",
-            "type": "image"
-          },
-          {
-            "id": "in-3d",
-            "label": "3D构图",
-            "type": "3d"
-          }
-        ],
-        "outputs": [
-          {
-            "id": "out-image",
-            "label": "生成图像",
-            "type": "image"
-          }
-        ],
-        "data": {
-          "model": "Seedream 5.5",
-          "imageMode": "文生图",
-          "aspectRatio": "16:9",
-          "resolution": "720p",
-          "batchCount": 1,
-          "cfg": 7.5,
-          "steps": 28,
-          "seed": 764442,
-          "styleTag": "电影写实",
-          "lightingPreset": "霓虹赛博双色光",
-          "prompt": "法器／道具特写设定：衔灯雀灯盏。剧本依据：[兵器／法宝] 铜钥匙，衔灯雀灯盏。单一主体居中，干净深色背景，材质、磨损与工艺细节清晰，无人物手持，便于后续分镜作为道具一致性参考。电影感写实摄影，冷调硬光＋局部暖源，锈铁青灰与赭石配色，金属氧化与粉尘颗粒质感，浅景深，16:9 横构图，高细节，无文字、无水印。",
-          "activeImageIndex": 0
-        }
-      },
-      {
-        "id": "image-mx34cpcv-111",
-        "kind": "image",
-        "title": "道具 · 铜钥匙",
-        "x": 950,
-        "y": 705,
-        "width": 330,
-        "height": 340,
-        "status": "idle",
-        "inputs": [
-          {
-            "id": "in-text",
-            "label": "提示词",
-            "type": "text"
-          },
-          {
-            "id": "in-image",
-            "label": "参考图",
-            "type": "image"
-          },
-          {
-            "id": "in-3d",
-            "label": "3D构图",
-            "type": "3d"
-          }
-        ],
-        "outputs": [
-          {
-            "id": "out-image",
-            "label": "生成图像",
-            "type": "image"
-          }
-        ],
-        "data": {
-          "model": "Seedream 5.5",
-          "imageMode": "文生图",
-          "aspectRatio": "16:9",
-          "resolution": "720p",
-          "batchCount": 1,
-          "cfg": 7.5,
-          "steps": 28,
-          "seed": 433483,
-          "styleTag": "电影写实",
-          "lightingPreset": "霓虹赛博双色光",
-          "prompt": "法器／道具特写设定：铜钥匙。剧本依据：[兵器／法宝] 铜钥匙，衔灯雀灯盏；[兵器／法宝] 承霄盘，锈骨钳，铜钥匙。单一主体居中，干净深色背景，材质、磨损与工艺细节清晰，无人物手持，便于后续分镜作为道具一致性参考。电影感写实摄影，冷调硬光＋局部暖源，锈铁青灰与赭石配色，金属氧化与粉尘颗粒质感，浅景深，16:9 横构图，高细节，无文字、无水印。",
-          "activeImageIndex": 0
-        }
-      },
-      {
-        "id": "image-mx34cpcv-112",
-        "kind": "image",
-        "title": "道具 · 锈骨钳",
-        "x": 986,
-        "y": 1575,
-        "width": 330,
-        "height": 340,
-        "status": "idle",
-        "inputs": [
-          {
-            "id": "in-text",
-            "label": "提示词",
-            "type": "text"
-          },
-          {
-            "id": "in-image",
-            "label": "参考图",
-            "type": "image"
-          },
-          {
-            "id": "in-3d",
-            "label": "3D构图",
-            "type": "3d"
-          }
-        ],
-        "outputs": [
-          {
-            "id": "out-image",
-            "label": "生成图像",
-            "type": "image"
-          }
-        ],
-        "data": {
-          "model": "Seedream 5.5",
-          "imageMode": "文生图",
-          "aspectRatio": "16:9",
-          "resolution": "720p",
-          "batchCount": 1,
-          "cfg": 7.5,
-          "steps": 28,
-          "seed": 292127,
-          "styleTag": "电影写实",
-          "lightingPreset": "霓虹赛博双色光",
-          "prompt": "法器／道具特写设定：锈骨钳。剧本依据：[兵器／法宝] 锈骨钳，承霄盘；2秒｜特写｜定镜｜锈骨钳的钳口轻轻夹住盘沿，钳齿与玉面接触的一瞬，玉面一圈细纹裂开。；[兵器／法宝] 锈骨钳，薄刃长刀，承霄盘；3秒｜中景｜手持 Handheld｜刀锋刚起，祝无咎手里的锈骨钳自己跳起，铛一声死死夹住刀背，钳身悬在半空。。单一主体居中，干净深色背景，材质、磨损与工艺细节清晰，无人物手持，便于后续分镜作为道具一致性参考。电影感写实摄影，冷调硬光＋局部暖源，锈铁青灰与赭石配色，金属氧化与粉尘颗粒质感，浅景深，16:9 横构图，高细节，无文字、无水印。",
-          "activeImageIndex": 0
-        }
-      },
-      {
         "id": "image-mx34cpcw-113",
         "kind": "image",
         "title": "道具 · 承霄盘",
-        "x": 845,
-        "y": 53,
+        "x": 994,
+        "y": 490,
         "width": 330,
         "height": 340,
         "status": "idle",
@@ -707,263 +467,155 @@
         }
       },
       {
-        "id": "audio-mx35e3va-111",
-        "kind": "audio",
-        "title": "配音 · 祝无咎",
-        "x": 1344,
-        "y": 498,
-        "width": 310,
-        "height": 265,
-        "status": "done",
+        "id": "image-mx34cpcv-111",
+        "kind": "image",
+        "title": "道具 · 铜钥匙",
+        "x": 994,
+        "y": 870,
+        "width": 330,
+        "height": 340,
+        "status": "idle",
         "inputs": [
           {
             "id": "in-text",
-            "label": "台词/氛围",
+            "label": "提示词",
             "type": "text"
+          },
+          {
+            "id": "in-image",
+            "label": "参考图",
+            "type": "image"
+          },
+          {
+            "id": "in-3d",
+            "label": "3D构图",
+            "type": "3d"
           }
         ],
         "outputs": [
           {
-            "id": "out-audio",
-            "label": "音频轨道",
-            "type": "audio"
+            "id": "out-image",
+            "label": "生成图像",
+            "type": "image"
           }
         ],
         "data": {
-          "audioMode": "AI 配音",
-          "voicePreset": "磁性电影旁白",
-          "tempo": 96,
-          "audioDuration": 5,
-          "audioText": "还在数自己还剩几口气。\n长老。那盘子，你们验过吗？\n用断纹尺验的？\n那就验。放我下来，一炷香。验错了，我自己跳。\n师父三年前就沉在这条河里。",
-          "generatedAudioUrl": "/api/media/file/fcf33b92e47f11a54ebea109.mp3",
-          "cacheFingerprint": "a2dbcf1a14ee3b4c007bc4b0",
-          "usedRealApi": true,
-          "lastRunMs": 1703
-        },
-        "progress": 100
+          "model": "Seedream 5.5",
+          "imageMode": "文生图",
+          "aspectRatio": "16:9",
+          "resolution": "720p",
+          "batchCount": 1,
+          "cfg": 7.5,
+          "steps": 28,
+          "seed": 433483,
+          "styleTag": "电影写实",
+          "lightingPreset": "霓虹赛博双色光",
+          "prompt": "法器／道具特写设定：铜钥匙。剧本依据：[兵器／法宝] 铜钥匙，衔灯雀灯盏；[兵器／法宝] 承霄盘，锈骨钳，铜钥匙。单一主体居中，干净深色背景，材质、磨损与工艺细节清晰，无人物手持，便于后续分镜作为道具一致性参考。电影感写实摄影，冷调硬光＋局部暖源，锈铁青灰与赭石配色，金属氧化与粉尘颗粒质感，浅景深，16:9 横构图，高细节，无文字、无水印。",
+          "activeImageIndex": 0
+        }
       },
       {
-        "id": "audio-mx35e3va-112",
-        "kind": "audio",
-        "title": "配音 · 霍狰",
-        "x": 1344,
-        "y": 811,
-        "width": 310,
-        "height": 265,
-        "status": "done",
+        "id": "image-mx34cpcv-110",
+        "kind": "image",
+        "title": "道具 · 衔灯雀灯盏",
+        "x": 994,
+        "y": 1250,
+        "width": 330,
+        "height": 340,
+        "status": "idle",
         "inputs": [
           {
             "id": "in-text",
-            "label": "台词/氛围",
+            "label": "提示词",
             "type": "text"
+          },
+          {
+            "id": "in-image",
+            "label": "参考图",
+            "type": "image"
+          },
+          {
+            "id": "in-3d",
+            "label": "3D构图",
+            "type": "3d"
           }
         ],
         "outputs": [
           {
-            "id": "out-audio",
-            "label": "音频轨道",
-            "type": "audio"
+            "id": "out-image",
+            "label": "生成图像",
+            "type": "image"
           }
         ],
         "data": {
-          "audioMode": "AI 配音",
-          "voicePreset": "紧张悬疑男声",
-          "tempo": 96,
-          "audioDuration": 5,
-          "audioText": "祝无咎，盗取镇宗之宝承霄盘的器心，按律——沉坑。\n验过。\n你什么意思？\n妖器惑众！拿下！",
-          "generatedAudioUrl": "/api/media/file/31351b44ea1fb0874e6921d2.mp3",
-          "cacheFingerprint": "bcc8159e41d38048e8f7842b",
-          "usedRealApi": true,
-          "lastRunMs": 1923
-        },
-        "progress": 100
+          "model": "Seedream 5.5",
+          "imageMode": "文生图",
+          "aspectRatio": "16:9",
+          "resolution": "720p",
+          "batchCount": 1,
+          "cfg": 7.5,
+          "steps": 28,
+          "seed": 764442,
+          "styleTag": "电影写实",
+          "lightingPreset": "霓虹赛博双色光",
+          "prompt": "法器／道具特写设定：衔灯雀灯盏。剧本依据：[兵器／法宝] 铜钥匙，衔灯雀灯盏。单一主体居中，干净深色背景，材质、磨损与工艺细节清晰，无人物手持，便于后续分镜作为道具一致性参考。电影感写实摄影，冷调硬光＋局部暖源，锈铁青灰与赭石配色，金属氧化与粉尘颗粒质感，浅景深，16:9 横构图，高细节，无文字、无水印。",
+          "activeImageIndex": 0
+        }
       },
       {
-        "id": "audio-mx35e3va-113",
-        "kind": "audio",
-        "title": "配音 · 器灵",
-        "x": 1344,
-        "y": 1124,
-        "width": 310,
-        "height": 265,
-        "status": "done",
+        "id": "image-mx34cpcv-112",
+        "kind": "image",
+        "title": "道具 · 锈骨钳",
+        "x": 994,
+        "y": 1630,
+        "width": 330,
+        "height": 340,
+        "status": "idle",
         "inputs": [
           {
             "id": "in-text",
-            "label": "台词/氛围",
+            "label": "提示词",
             "type": "text"
+          },
+          {
+            "id": "in-image",
+            "label": "参考图",
+            "type": "image"
+          },
+          {
+            "id": "in-3d",
+            "label": "3D构图",
+            "type": "3d"
           }
         ],
         "outputs": [
           {
-            "id": "out-audio",
-            "label": "音频轨道",
-            "type": "audio"
+            "id": "out-image",
+            "label": "生成图像",
+            "type": "image"
           }
         ],
         "data": {
-          "audioMode": "AI 配音",
-          "voicePreset": "磁性电影旁白",
-          "tempo": 96,
-          "audioDuration": 5,
-          "audioText": "……霍狰。是你把我从盘上剥下来的。",
-          "generatedAudioUrl": "/api/media/file/e817a71136bb7b06325e68c7.mp3",
-          "cacheFingerprint": "61a86d2aa6d46e386c8c7940",
-          "usedRealApi": true,
-          "lastRunMs": 2368
-        },
-        "progress": 100
-      },
-      {
-        "id": "audio-mx35e3va-114",
-        "kind": "audio",
-        "title": "配音 · 刀",
-        "x": 1760,
-        "y": 110,
-        "width": 310,
-        "height": 265,
-        "status": "done",
-        "inputs": [
-          {
-            "id": "in-text",
-            "label": "台词/氛围",
-            "type": "text"
-          }
-        ],
-        "outputs": [
-          {
-            "id": "out-audio",
-            "label": "音频轨道",
-            "type": "audio"
-          }
-        ],
-        "data": {
-          "audioMode": "AI 配音",
-          "voicePreset": "磁性电影旁白",
-          "tempo": 96,
-          "audioDuration": 5,
-          "audioText": "……他把我从承霄盘上剥下来，磨了三个月。他说，只要盘心没了，宗主就永远突破不了那一境。",
-          "generatedAudioUrl": "/api/media/file/82e73fa0b89cdafe3d3d8720.mp3",
-          "cacheFingerprint": "fb1cb987f9781e94a57e31cb",
-          "usedRealApi": true,
-          "lastRunMs": 3436
-        },
-        "progress": 100
-      },
-      {
-        "id": "audio-mx35e3va-115",
-        "kind": "audio",
-        "title": "配音 · 裴照",
-        "x": 1760,
-        "y": 423,
-        "width": 310,
-        "height": 265,
-        "status": "done",
-        "inputs": [
-          {
-            "id": "in-text",
-            "label": "台词/氛围",
-            "type": "text"
-          }
-        ],
-        "outputs": [
-          {
-            "id": "out-audio",
-            "label": "音频轨道",
-            "type": "audio"
-          }
-        ],
-        "data": {
-          "audioMode": "AI 配音",
-          "voicePreset": "磁性电影旁白",
-          "tempo": 96,
-          "audioDuration": 5,
-          "audioText": "封了。连人带器，一起封进河底。",
-          "generatedAudioUrl": "/api/media/file/dc9773f288d1bdbd1fa1bbd3.mp3",
-          "cacheFingerprint": "34d92dd5380b2d9191c009a9",
-          "usedRealApi": true,
-          "lastRunMs": 2409
-        },
-        "progress": 100
-      },
-      {
-        "id": "audio-mx35e3va-116",
-        "kind": "audio",
-        "title": "配音 · 桑落",
-        "x": 1760,
-        "y": 736,
-        "width": 310,
-        "height": 265,
-        "status": "done",
-        "inputs": [
-          {
-            "id": "in-text",
-            "label": "台词/氛围",
-            "type": "text"
-          }
-        ],
-        "outputs": [
-          {
-            "id": "out-audio",
-            "label": "音频轨道",
-            "type": "audio"
-          }
-        ],
-        "data": {
-          "audioMode": "AI 配音",
-          "voicePreset": "磁性电影旁白",
-          "tempo": 96,
-          "audioDuration": 5,
-          "audioText": "接着。你师父死前托我，在你沉坑这天给你。",
-          "generatedAudioUrl": "/api/media/file/e4aaf175c8cba0cffe0e9968.mp3",
-          "cacheFingerprint": "c52a2b7b2cd58aeacec929d5",
-          "usedRealApi": true,
-          "lastRunMs": 2050
-        },
-        "progress": 100
-      },
-      {
-        "id": "audio-mx35e3va-117",
-        "kind": "audio",
-        "title": "配音 · 承霄盘器灵",
-        "x": 1760,
-        "y": 1049,
-        "width": 310,
-        "height": 265,
-        "status": "done",
-        "inputs": [
-          {
-            "id": "in-text",
-            "label": "台词/氛围",
-            "type": "text"
-          }
-        ],
-        "outputs": [
-          {
-            "id": "out-audio",
-            "label": "音频轨道",
-            "type": "audio"
-          }
-        ],
-        "data": {
-          "audioMode": "AI 配音",
-          "voicePreset": "磁性电影旁白",
-          "tempo": 96,
-          "audioDuration": 5,
-          "audioText": "毁我的人，左脚是木头的。",
-          "generatedAudioUrl": "/api/media/file/7bf88f89ded2c4f27cbe8c44.mp3",
-          "cacheFingerprint": "1c7967ce94153a6883edf82d",
-          "usedRealApi": true,
-          "lastRunMs": 2131
-        },
-        "progress": 100
+          "model": "Seedream 5.5",
+          "imageMode": "文生图",
+          "aspectRatio": "16:9",
+          "resolution": "720p",
+          "batchCount": 1,
+          "cfg": 7.5,
+          "steps": 28,
+          "seed": 292127,
+          "styleTag": "电影写实",
+          "lightingPreset": "霓虹赛博双色光",
+          "prompt": "法器／道具特写设定：锈骨钳。剧本依据：[兵器／法宝] 锈骨钳，承霄盘；2秒｜特写｜定镜｜锈骨钳的钳口轻轻夹住盘沿，钳齿与玉面接触的一瞬，玉面一圈细纹裂开。；[兵器／法宝] 锈骨钳，薄刃长刀，承霄盘；3秒｜中景｜手持 Handheld｜刀锋刚起，祝无咎手里的锈骨钳自己跳起，铛一声死死夹住刀背，钳身悬在半空。。单一主体居中，干净深色背景，材质、磨损与工艺细节清晰，无人物手持，便于后续分镜作为道具一致性参考。电影感写实摄影，冷调硬光＋局部暖源，锈铁青灰与赭石配色，金属氧化与粉尘颗粒质感，浅景深，16:9 横构图，高细节，无文字、无水印。",
+          "activeImageIndex": 0
+        }
       },
       {
         "id": "image-mx34cpcv-108",
         "kind": "image",
         "title": "场景 · 拾遗宗大殿（常态）",
-        "x": 1313,
-        "y": 136,
+        "x": 1428,
+        "y": 110,
         "width": 330,
         "height": 340,
         "status": "idle",
@@ -1007,10 +659,358 @@
         }
       },
       {
+        "id": "image-mx34cpcv-107",
+        "kind": "image",
+        "title": "场景 · 万器坑·锈河（常态）",
+        "x": 1428,
+        "y": 490,
+        "width": 330,
+        "height": 340,
+        "status": "idle",
+        "inputs": [
+          {
+            "id": "in-text",
+            "label": "提示词",
+            "type": "text"
+          },
+          {
+            "id": "in-image",
+            "label": "参考图",
+            "type": "image"
+          },
+          {
+            "id": "in-3d",
+            "label": "3D构图",
+            "type": "3d"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out-image",
+            "label": "生成图像",
+            "type": "image"
+          }
+        ],
+        "data": {
+          "model": "Seedream 5.5",
+          "imageMode": "文生图",
+          "aspectRatio": "16:9",
+          "resolution": "720p",
+          "batchCount": 1,
+          "cfg": 7.5,
+          "steps": 28,
+          "seed": 341467,
+          "styleTag": "电影写实",
+          "lightingPreset": "霓虹赛博双色光",
+          "prompt": "场景设定（无人物空镜）：万器坑·锈河（常态）。剧本依据：[场景画面] 夜／外景／万器坑·锈河（常态）；[场景画面] 夜／外景／万器坑·锈河（常态）＋锈河渡船（常态）；[场景画面] 夜／内景／拾遗宗大殿（常态）＋夜／外景／万器坑·锈河（常态）。要求空间结构清楚、材质磨损可信、主要光源方向明确，画面中不出现主要人物，便于后续分镜作为背景一致性参考。电影感写实摄影，冷调硬光＋局部暖源，锈铁青灰与赭石配色，金属氧化与粉尘颗粒质感，浅景深，16:9 横构图，高细节，无文字、无水印。",
+          "activeImageIndex": 0
+        }
+      },
+      {
+        "id": "image-mx34cpcv-106",
+        "kind": "image",
+        "title": "场景 · 锈河渡船（常态）",
+        "x": 1428,
+        "y": 870,
+        "width": 330,
+        "height": 340,
+        "status": "idle",
+        "inputs": [
+          {
+            "id": "in-text",
+            "label": "提示词",
+            "type": "text"
+          },
+          {
+            "id": "in-image",
+            "label": "参考图",
+            "type": "image"
+          },
+          {
+            "id": "in-3d",
+            "label": "3D构图",
+            "type": "3d"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out-image",
+            "label": "生成图像",
+            "type": "image"
+          }
+        ],
+        "data": {
+          "model": "Seedream 5.5",
+          "imageMode": "文生图",
+          "aspectRatio": "16:9",
+          "resolution": "720p",
+          "batchCount": 1,
+          "cfg": 7.5,
+          "steps": 28,
+          "seed": 578868,
+          "styleTag": "电影写实",
+          "lightingPreset": "霓虹赛博双色光",
+          "prompt": "场景设定（无人物空镜）：锈河渡船（常态）。剧本依据：[场景画面] 夜／外景／万器坑·锈河（常态）＋锈河渡船（常态）。要求空间结构清楚、材质磨损可信、主要光源方向明确，画面中不出现主要人物，便于后续分镜作为背景一致性参考。电影感写实摄影，冷调硬光＋局部暖源，锈铁青灰与赭石配色，金属氧化与粉尘颗粒质感，浅景深，16:9 横构图，高细节，无文字、无水印。",
+          "activeImageIndex": 0
+        }
+      },
+      {
+        "id": "audio-mx35e3va-117",
+        "kind": "audio",
+        "title": "配音 · 承霄盘器灵",
+        "x": 1862,
+        "y": 110,
+        "width": 310,
+        "height": 265,
+        "status": "done",
+        "inputs": [
+          {
+            "id": "in-text",
+            "label": "台词/氛围",
+            "type": "text"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out-audio",
+            "label": "音频轨道",
+            "type": "audio"
+          }
+        ],
+        "data": {
+          "audioMode": "AI 配音",
+          "voicePreset": "磁性电影旁白",
+          "tempo": 96,
+          "audioDuration": 5,
+          "audioText": "毁我的人，左脚是木头的。",
+          "generatedAudioUrl": "/api/media/file/7bf88f89ded2c4f27cbe8c44.mp3",
+          "cacheFingerprint": "1c7967ce94153a6883edf82d",
+          "usedRealApi": true,
+          "lastRunMs": 2131
+        },
+        "progress": 100
+      },
+      {
+        "id": "audio-mx35e3va-114",
+        "kind": "audio",
+        "title": "配音 · 刀",
+        "x": 1862,
+        "y": 415,
+        "width": 310,
+        "height": 265,
+        "status": "done",
+        "inputs": [
+          {
+            "id": "in-text",
+            "label": "台词/氛围",
+            "type": "text"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out-audio",
+            "label": "音频轨道",
+            "type": "audio"
+          }
+        ],
+        "data": {
+          "audioMode": "AI 配音",
+          "voicePreset": "磁性电影旁白",
+          "tempo": 96,
+          "audioDuration": 5,
+          "audioText": "……他把我从承霄盘上剥下来，磨了三个月。他说，只要盘心没了，宗主就永远突破不了那一境。",
+          "generatedAudioUrl": "/api/media/file/82e73fa0b89cdafe3d3d8720.mp3",
+          "cacheFingerprint": "fb1cb987f9781e94a57e31cb",
+          "usedRealApi": true,
+          "lastRunMs": 3436
+        },
+        "progress": 100
+      },
+      {
+        "id": "audio-mx35e3va-112",
+        "kind": "audio",
+        "title": "配音 · 霍狰",
+        "x": 1862,
+        "y": 720,
+        "width": 310,
+        "height": 265,
+        "status": "done",
+        "inputs": [
+          {
+            "id": "in-text",
+            "label": "台词/氛围",
+            "type": "text"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out-audio",
+            "label": "音频轨道",
+            "type": "audio"
+          }
+        ],
+        "data": {
+          "audioMode": "AI 配音",
+          "voicePreset": "紧张悬疑男声",
+          "tempo": 96,
+          "audioDuration": 5,
+          "audioText": "祝无咎，盗取镇宗之宝承霄盘的器心，按律——沉坑。\n验过。\n你什么意思？\n妖器惑众！拿下！",
+          "generatedAudioUrl": "/api/media/file/31351b44ea1fb0874e6921d2.mp3",
+          "cacheFingerprint": "bcc8159e41d38048e8f7842b",
+          "usedRealApi": true,
+          "lastRunMs": 1923
+        },
+        "progress": 100
+      },
+      {
+        "id": "audio-mx35e3va-115",
+        "kind": "audio",
+        "title": "配音 · 裴照",
+        "x": 1862,
+        "y": 1025,
+        "width": 310,
+        "height": 265,
+        "status": "done",
+        "inputs": [
+          {
+            "id": "in-text",
+            "label": "台词/氛围",
+            "type": "text"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out-audio",
+            "label": "音频轨道",
+            "type": "audio"
+          }
+        ],
+        "data": {
+          "audioMode": "AI 配音",
+          "voicePreset": "磁性电影旁白",
+          "tempo": 96,
+          "audioDuration": 5,
+          "audioText": "封了。连人带器，一起封进河底。",
+          "generatedAudioUrl": "/api/media/file/dc9773f288d1bdbd1fa1bbd3.mp3",
+          "cacheFingerprint": "34d92dd5380b2d9191c009a9",
+          "usedRealApi": true,
+          "lastRunMs": 2409
+        },
+        "progress": 100
+      },
+      {
+        "id": "audio-mx35e3va-113",
+        "kind": "audio",
+        "title": "配音 · 器灵",
+        "x": 1862,
+        "y": 1330,
+        "width": 310,
+        "height": 265,
+        "status": "done",
+        "inputs": [
+          {
+            "id": "in-text",
+            "label": "台词/氛围",
+            "type": "text"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out-audio",
+            "label": "音频轨道",
+            "type": "audio"
+          }
+        ],
+        "data": {
+          "audioMode": "AI 配音",
+          "voicePreset": "磁性电影旁白",
+          "tempo": 96,
+          "audioDuration": 5,
+          "audioText": "……霍狰。是你把我从盘上剥下来的。",
+          "generatedAudioUrl": "/api/media/file/e817a71136bb7b06325e68c7.mp3",
+          "cacheFingerprint": "61a86d2aa6d46e386c8c7940",
+          "usedRealApi": true,
+          "lastRunMs": 2368
+        },
+        "progress": 100
+      },
+      {
+        "id": "audio-mx35e3va-116",
+        "kind": "audio",
+        "title": "配音 · 桑落",
+        "x": 1862,
+        "y": 1635,
+        "width": 310,
+        "height": 265,
+        "status": "done",
+        "inputs": [
+          {
+            "id": "in-text",
+            "label": "台词/氛围",
+            "type": "text"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out-audio",
+            "label": "音频轨道",
+            "type": "audio"
+          }
+        ],
+        "data": {
+          "audioMode": "AI 配音",
+          "voicePreset": "磁性电影旁白",
+          "tempo": 96,
+          "audioDuration": 5,
+          "audioText": "接着。你师父死前托我，在你沉坑这天给你。",
+          "generatedAudioUrl": "/api/media/file/e4aaf175c8cba0cffe0e9968.mp3",
+          "cacheFingerprint": "c52a2b7b2cd58aeacec929d5",
+          "usedRealApi": true,
+          "lastRunMs": 2050
+        },
+        "progress": 100
+      },
+      {
+        "id": "audio-mx35e3va-111",
+        "kind": "audio",
+        "title": "配音 · 祝无咎",
+        "x": 1862,
+        "y": 1940,
+        "width": 310,
+        "height": 265,
+        "status": "done",
+        "inputs": [
+          {
+            "id": "in-text",
+            "label": "台词/氛围",
+            "type": "text"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out-audio",
+            "label": "音频轨道",
+            "type": "audio"
+          }
+        ],
+        "data": {
+          "audioMode": "AI 配音",
+          "voicePreset": "磁性电影旁白",
+          "tempo": 96,
+          "audioDuration": 5,
+          "audioText": "还在数自己还剩几口气。\n长老。那盘子，你们验过吗？\n用断纹尺验的？\n那就验。放我下来，一炷香。验错了，我自己跳。\n师父三年前就沉在这条河里。",
+          "generatedAudioUrl": "/api/media/file/fcf33b92e47f11a54ebea109.mp3",
+          "cacheFingerprint": "a2dbcf1a14ee3b4c007bc4b0",
+          "usedRealApi": true,
+          "lastRunMs": 1703
+        },
+        "progress": 100
+      },
+      {
         "id": "image-mx30vrmj-120",
         "kind": "image",
         "title": "S01 万器坑·宣判",
-        "x": 2640,
+        "x": 2286,
         "y": 110,
         "width": 330,
         "height": 340,
@@ -1058,7 +1058,7 @@
         "id": "image-mx30zuqr-122",
         "kind": "image",
         "title": "S02 倒挂一问",
-        "x": 2640,
+        "x": 2286,
         "y": 498,
         "width": 330,
         "height": 340,
@@ -1103,59 +1103,11 @@
         }
       },
       {
-        "id": "image-mx311izf-132",
-        "kind": "image",
-        "title": "S07 渡船·铜钥匙",
-        "x": 2640,
-        "y": 886,
-        "width": 330,
-        "height": 340,
-        "status": "idle",
-        "inputs": [
-          {
-            "id": "in-text",
-            "label": "提示词",
-            "type": "text"
-          },
-          {
-            "id": "in-image",
-            "label": "参考图",
-            "type": "image"
-          },
-          {
-            "id": "in-3d",
-            "label": "3D构图",
-            "type": "3d"
-          }
-        ],
-        "outputs": [
-          {
-            "id": "out-image",
-            "label": "生成图像",
-            "type": "image"
-          }
-        ],
-        "data": {
-          "model": "Seedream 5.5",
-          "imageMode": "文生图",
-          "aspectRatio": "16:9",
-          "resolution": "720p",
-          "batchCount": 1,
-          "cfg": 7.5,
-          "steps": 28,
-          "seed": 849496,
-          "styleTag": "电影写实",
-          "lightingPreset": "霓虹赛博双色光",
-          "prompt": "夜／外景，16:9 大全景转中景。一声长长的船笛，一艘锈迹斑斑的平底渡船撞开拾遗宗大殿的殿门，船身铁板与门框同时变形，碎木向内飞散，锈屑抖落，气浪把殿内浮尘整片推开。船头站着红衣女子桑落，褪色绯红长衣配灰白内衬，腰系青铜灯钩，手拎一盏青铜灯，灯里不是火，是一只灰白羽、青蓝尾羽的雀。特写：衔灯雀小满扑棱翅膀飞进殿，落在祝无咎肩头，喙一张，吐出一枚青铜小钥匙，钥匙在空中翻出一道暗光；祝无咎捏住钥匙，指腹压在磨平的齿部，喉结动了一下。柔和月色与殿内暖光交汇。\nCG 动漫场景与角色，非真人非实拍，虚拟模型，无肖像权问题，顶级影视级 CG 质感，好莱坞大片级渲染，OC 渲染，3D 仿真，超写实，照片级真实感，电影感光影，史诗级构图，身临其境的沉浸感，大成本制作质感，极致细腻，超高清，32K 分辨率，8K 纹理细节，物理级材质渲染，真实景深，明亮通透，色彩饱和适中，3DCG 国漫风格，艳丽的油画质感，细腻肌理。色系：灰白、暗青、暗蓝为主调，赭石与铁锈做旧点缀。\n避免：现代元素，卡通风格，多余角色，文字字幕，血腥特写，断肢，内脏外露，写实伤口，真实动物，不合时宜的喜剧表情，画面过亮或饱和度过高，真人形象，真实人脸，镜头畸变，变形，歪斜，星河眼，发光眼，特效眼，瞳孔特效，虹膜发光，眼神光晕，纯白，纯红，纯金，荧光色，暗黑，深灰，暗红棕，墨黑",
-          "activeImageIndex": 0
-        }
-      },
-      {
         "id": "image-mx311aly-124",
         "kind": "image",
         "title": "S03 落绳·锈骨钳",
-        "x": 2640,
-        "y": 1274,
+        "x": 2286,
+        "y": 886,
         "width": 330,
         "height": 340,
         "status": "idle",
@@ -1202,8 +1154,8 @@
         "id": "image-mx311cpt-126",
         "kind": "image",
         "title": "S04 一夹灯灭",
-        "x": 3026,
-        "y": 110,
+        "x": 2286,
+        "y": 1274,
         "width": 330,
         "height": 340,
         "status": "idle",
@@ -1250,8 +1202,8 @@
         "id": "image-mx311ese-128",
         "kind": "image",
         "title": "S05 刀与钳",
-        "x": 3026,
-        "y": 498,
+        "x": 2672,
+        "y": 110,
         "width": 330,
         "height": 340,
         "status": "idle",
@@ -1298,8 +1250,8 @@
         "id": "image-mx311gvt-130",
         "kind": "image",
         "title": "S06 裴照·封了",
-        "x": 3026,
-        "y": 886,
+        "x": 2672,
+        "y": 498,
         "width": 330,
         "height": 340,
         "status": "idle",
@@ -1343,10 +1295,58 @@
         }
       },
       {
+        "id": "image-mx311izf-132",
+        "kind": "image",
+        "title": "S07 渡船·铜钥匙",
+        "x": 2672,
+        "y": 886,
+        "width": 330,
+        "height": 340,
+        "status": "idle",
+        "inputs": [
+          {
+            "id": "in-text",
+            "label": "提示词",
+            "type": "text"
+          },
+          {
+            "id": "in-image",
+            "label": "参考图",
+            "type": "image"
+          },
+          {
+            "id": "in-3d",
+            "label": "3D构图",
+            "type": "3d"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out-image",
+            "label": "生成图像",
+            "type": "image"
+          }
+        ],
+        "data": {
+          "model": "Seedream 5.5",
+          "imageMode": "文生图",
+          "aspectRatio": "16:9",
+          "resolution": "720p",
+          "batchCount": 1,
+          "cfg": 7.5,
+          "steps": 28,
+          "seed": 849496,
+          "styleTag": "电影写实",
+          "lightingPreset": "霓虹赛博双色光",
+          "prompt": "夜／外景，16:9 大全景转中景。一声长长的船笛，一艘锈迹斑斑的平底渡船撞开拾遗宗大殿的殿门，船身铁板与门框同时变形，碎木向内飞散，锈屑抖落，气浪把殿内浮尘整片推开。船头站着红衣女子桑落，褪色绯红长衣配灰白内衬，腰系青铜灯钩，手拎一盏青铜灯，灯里不是火，是一只灰白羽、青蓝尾羽的雀。特写：衔灯雀小满扑棱翅膀飞进殿，落在祝无咎肩头，喙一张，吐出一枚青铜小钥匙，钥匙在空中翻出一道暗光；祝无咎捏住钥匙，指腹压在磨平的齿部，喉结动了一下。柔和月色与殿内暖光交汇。\nCG 动漫场景与角色，非真人非实拍，虚拟模型，无肖像权问题，顶级影视级 CG 质感，好莱坞大片级渲染，OC 渲染，3D 仿真，超写实，照片级真实感，电影感光影，史诗级构图，身临其境的沉浸感，大成本制作质感，极致细腻，超高清，32K 分辨率，8K 纹理细节，物理级材质渲染，真实景深，明亮通透，色彩饱和适中，3DCG 国漫风格，艳丽的油画质感，细腻肌理。色系：灰白、暗青、暗蓝为主调，赭石与铁锈做旧点缀。\n避免：现代元素，卡通风格，多余角色，文字字幕，血腥特写，断肢，内脏外露，写实伤口，真实动物，不合时宜的喜剧表情，画面过亮或饱和度过高，真人形象，真实人脸，镜头畸变，变形，歪斜，星河眼，发光眼，特效眼，瞳孔特效，虹膜发光，眼神光晕，纯白，纯红，纯金，荧光色，暗黑，深灰，暗红棕，墨黑",
+          "activeImageIndex": 0
+        }
+      },
+      {
         "id": "image-mx311l5e-134",
         "kind": "image",
         "title": "S08 真盘·河底漩涡",
-        "x": 3026,
+        "x": 2672,
         "y": 1274,
         "width": 330,
         "height": 340,
@@ -1394,7 +1394,7 @@
         "id": "video-mx313hx7-146",
         "kind": "video",
         "title": "S01 视频｜万器坑宣判",
-        "x": 3460,
+        "x": 3106,
         "y": 110,
         "width": 350,
         "height": 365,
@@ -1445,7 +1445,7 @@
         "id": "video-mx316gzc-148",
         "kind": "video",
         "title": "S02 视频｜倒挂一问",
-        "x": 3460,
+        "x": 3106,
         "y": 523,
         "width": 350,
         "height": 365,
@@ -1493,62 +1493,11 @@
         }
       },
       {
-        "id": "video-mx317kcb-156",
-        "kind": "video",
-        "title": "S07 视频｜渡船与铜钥匙",
-        "x": 3460,
-        "y": 936,
-        "width": 350,
-        "height": 365,
-        "status": "idle",
-        "inputs": [
-          {
-            "id": "in-text",
-            "label": "运镜提示",
-            "type": "text"
-          },
-          {
-            "id": "in-image",
-            "label": "首帧/参考",
-            "type": "image"
-          },
-          {
-            "id": "in-tail-image",
-            "label": "尾帧图",
-            "type": "image"
-          },
-          {
-            "id": "in-3d",
-            "label": "3D机位",
-            "type": "3d"
-          }
-        ],
-        "outputs": [
-          {
-            "id": "out-video",
-            "label": "视频片段",
-            "type": "video"
-          }
-        ],
-        "data": {
-          "model": "MAGI-2",
-          "videoMode": "图生视频",
-          "duration": 10,
-          "resolution": "720p",
-          "fps": 24,
-          "cameraMove": "手持 Handheld",
-          "motionStrength": 68,
-          "lightingPreset": "霓虹赛博双色光",
-          "seed": 731932,
-          "prompt": "手持跟拍，画面有轻微晃动。一声长长的船笛，一艘锈迹斑斑的平底渡船撞开殿门，船身铁板与门框同时变形，碎木向内飞散，锈屑从船身抖落，气浪把殿内浮尘整片推开。船头站着桑落，褪色绯红长衣配灰白内衬，手拎青铜灯，船头薄雾分向两侧。衔灯雀小满扑棱着翅膀飞进殿，落在祝无咎肩头，喙一张，吐出一枚青铜小钥匙，钥匙在空中翻出一道暗光落下；祝无咎伸手捏住，指腹压在磨平的齿部，喉结动了一下。"
-        }
-      },
-      {
         "id": "video-mx319b53-158",
         "kind": "video",
         "title": "S03 视频｜落绳与锈骨钳",
-        "x": 3460,
-        "y": 1349,
+        "x": 3106,
+        "y": 936,
         "width": 350,
         "height": 365,
         "status": "idle",
@@ -1598,8 +1547,8 @@
         "id": "video-mx317c4c-150",
         "kind": "video",
         "title": "S04 视频｜一夹灯灭",
-        "x": 3866,
-        "y": 110,
+        "x": 3106,
+        "y": 1349,
         "width": 350,
         "height": 365,
         "status": "idle",
@@ -1649,8 +1598,8 @@
         "id": "video-mx317evt-152",
         "kind": "video",
         "title": "S05 视频｜刀与钳",
-        "x": 3866,
-        "y": 523,
+        "x": 3512,
+        "y": 110,
         "width": 350,
         "height": 365,
         "status": "idle",
@@ -1700,8 +1649,8 @@
         "id": "video-mx317hm7-154",
         "kind": "video",
         "title": "S06 视频｜裴照·封了",
-        "x": 3866,
-        "y": 936,
+        "x": 3512,
+        "y": 523,
         "width": 350,
         "height": 365,
         "status": "idle",
@@ -1748,10 +1697,61 @@
         }
       },
       {
+        "id": "video-mx317kcb-156",
+        "kind": "video",
+        "title": "S07 视频｜渡船与铜钥匙",
+        "x": 3512,
+        "y": 936,
+        "width": 350,
+        "height": 365,
+        "status": "idle",
+        "inputs": [
+          {
+            "id": "in-text",
+            "label": "运镜提示",
+            "type": "text"
+          },
+          {
+            "id": "in-image",
+            "label": "首帧/参考",
+            "type": "image"
+          },
+          {
+            "id": "in-tail-image",
+            "label": "尾帧图",
+            "type": "image"
+          },
+          {
+            "id": "in-3d",
+            "label": "3D机位",
+            "type": "3d"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out-video",
+            "label": "视频片段",
+            "type": "video"
+          }
+        ],
+        "data": {
+          "model": "MAGI-2",
+          "videoMode": "图生视频",
+          "duration": 10,
+          "resolution": "720p",
+          "fps": 24,
+          "cameraMove": "手持 Handheld",
+          "motionStrength": 68,
+          "lightingPreset": "霓虹赛博双色光",
+          "seed": 731932,
+          "prompt": "手持跟拍，画面有轻微晃动。一声长长的船笛，一艘锈迹斑斑的平底渡船撞开殿门，船身铁板与门框同时变形，碎木向内飞散，锈屑从船身抖落，气浪把殿内浮尘整片推开。船头站着桑落，褪色绯红长衣配灰白内衬，手拎青铜灯，船头薄雾分向两侧。衔灯雀小满扑棱着翅膀飞进殿，落在祝无咎肩头，喙一张，吐出一枚青铜小钥匙，钥匙在空中翻出一道暗光落下；祝无咎伸手捏住，指腹压在磨平的齿部，喉结动了一下。"
+        }
+      },
+      {
         "id": "video-mx319co4-159",
         "kind": "video",
         "title": "S08 视频｜真盘与漩涡",
-        "x": 3866,
+        "x": 3512,
         "y": 1349,
         "width": 350,
         "height": 365,
@@ -1802,7 +1802,7 @@
         "id": "smartEdit-mx31bfq5-164",
         "kind": "smartEdit",
         "title": "成片 · 智能剪辑",
-        "x": 4320,
+        "x": 3966,
         "y": 110,
         "width": 440,
         "height": 360,
