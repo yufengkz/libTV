@@ -514,8 +514,8 @@ export async function createVideoTask(params: {
       ...(params.resolution
         ? { resolution: params.resolution, size: aspectToSize(params.aspectRatio, params.resolution) }
         : {}),
-      generate_audio: true,
-      with_audio: true,
+      // 音频开关只有本地 Muse 链路认；BeefTV/Volcengine 等会直接 400「unsupported video parameter with_audio」
+      ...(museLike ? { generate_audio: true, with_audio: true } : {}),
       ...(museLike
         ? payloadRefs.length > 0
           ? { images: payloadRefs }
