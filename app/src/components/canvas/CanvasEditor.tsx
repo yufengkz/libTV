@@ -492,6 +492,8 @@ export function CanvasEditor() {
   const hydratedRef = useRef(false);
   // 这个标签页「以为的」服务端版本号，用于拒绝陈旧写（多标签页 / 换机器时的旧快照）
   const serverVersionRef = useRef<{ id: string; at: number }>({ id: "", at: 0 });
+  // 跨标签页广播通道：一个标签保存成功后把新版本推给同源其它标签，避免旧标签用过期内存覆盖
+  const projectChannelRef = useRef<BroadcastChannel | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -628,6 +630,9 @@ export function CanvasEditor() {
         if (Array.isArray(res.projects)) setSavedProjects(res.projects);
         if (typeof res.projectUpdatedAt === "number") {
           serverVersionRef.current = { id: cleanForSave.id, at: res.projectUpdatedAt };
+          const stamped = { ...cleanForSave, updatedAt: res.projectUpdatedAt };
+          saveProject(stamped);
+          projectChannelRef.current?.postMessage({ project: stamped });
         }
         lastSavedFingerprintRef.current = targetFingerprint;
         // 只有当前画布内容与刚保存的一致时才显示“已自动保存”；
@@ -649,6 +654,30 @@ export function CanvasEditor() {
         setAutoSaveLabel("已存本地");
       });
   }, [showToast]);
+
+  // 跨标签页同步：别的标签保存成功后广播新版本，本标签若版本更旧就直接换成新版本，
+  // 杜绝「一边修好 71 条连线、另一边旧标签拿着 67 条又存回去」的反复回滚。
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") return;
+    const ch = new BroadcastChannel("studiotv-project-sync");
+    const onMessage = (ev: MessageEvent) => {
+      const incoming = (ev.data as { project?: CanvasProject } | null)?.project;
+      if (!incoming?.id || !hydratedRef.current) return;
+      if (incoming.id !== projectRef.current.id) return;
+      if ((incoming.updatedAt || 0) <= (projectRef.current.updatedAt || 0)) return;
+      lastSavedFingerprintRef.current = stableProjectFingerprint(incoming);
+      serverVersionRef.current = { id: incoming.id, at: incoming.updatedAt || 0 };
+      setProject(incoming);
+      setAutoSaveLabel("已同步其它标签页的最新版本");
+    };
+    ch.addEventListener("message", onMessage);
+    projectChannelRef.current = ch;
+    return () => {
+      ch.removeEventListener("message", onMessage);
+      ch.close();
+      projectChannelRef.current = null;
+    };
+  }, []);
 
   // Auto-save to localStorage + 本地服务端磁盘（初始化恢复完成后才允许写入，防止空模板覆盖用户项目）
   // 提示只在内容性改动时翻动：视频生成轮询每 3.5 秒更新节点 progress/status，

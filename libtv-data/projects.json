@@ -3,11 +3,11 @@
     "id": "proj-mx30tkvv-116",
     "name": "听器·第一章",
     "description": "空白无限画布，双击空白处即可添加任意创作节点",
-    "updatedAt": 1796044220324,
+    "updatedAt": 1796044974960,
     "viewport": {
-      "x": 260.704457776461,
-      "y": 272.7600703334751,
-      "zoom": 0.35422003159572757
+      "x": -237.25,
+      "y": 389.125,
+      "zoom": 0.25
     },
     "nodes": [
       {
@@ -452,8 +452,8 @@
         "id": "image-mx34cpcv-109",
         "kind": "image",
         "title": "道具 · 薄刃长刀",
-        "x": 1072,
-        "y": -90,
+        "x": 1118,
+        "y": -53,
         "width": 330,
         "height": 340,
         "status": "idle",
@@ -2065,7 +2065,7 @@
         "type": "audio"
       },
       {
-        "id": "edge-mx3ac74n-101",
+        "id": "edge-mx3asjuv-101",
         "sourceId": "image-mx34cpcv-104",
         "sourcePortId": "out-image",
         "targetId": "image-mx30vrmj-120",
@@ -2073,7 +2073,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-102",
+        "id": "edge-mx3asjuv-102",
         "sourceId": "image-mx34cpcv-105",
         "sourcePortId": "out-image",
         "targetId": "image-mx30vrmj-120",
@@ -2081,7 +2081,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-103",
+        "id": "edge-mx3asjuv-103",
         "sourceId": "image-mx34cpcv-107",
         "sourcePortId": "out-image",
         "targetId": "image-mx30vrmj-120",
@@ -2089,7 +2089,15 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-104",
+        "id": "edge-mx3asjuv-104",
+        "sourceId": "image-mx34cpcw-113",
+        "sourcePortId": "out-image",
+        "targetId": "image-mx30vrmj-120",
+        "targetPortId": "in-image",
+        "type": "image"
+      },
+      {
+        "id": "edge-mx3asjuv-105",
         "sourceId": "image-mx34cpcv-104",
         "sourcePortId": "out-image",
         "targetId": "image-mx30zuqr-122",
@@ -2097,7 +2105,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-105",
+        "id": "edge-mx3asjuv-106",
         "sourceId": "image-mx34cpcv-105",
         "sourcePortId": "out-image",
         "targetId": "image-mx30zuqr-122",
@@ -2105,7 +2113,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-106",
+        "id": "edge-mx3asjuv-107",
         "sourceId": "image-mx34cpcv-107",
         "sourcePortId": "out-image",
         "targetId": "image-mx30zuqr-122",
@@ -2113,7 +2121,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-107",
+        "id": "edge-mx3asjuv-108",
         "sourceId": "image-mx34cpcv-104",
         "sourcePortId": "out-image",
         "targetId": "image-mx311aly-124",
@@ -2121,7 +2129,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-108",
+        "id": "edge-mx3asjuv-109",
         "sourceId": "image-mx34cpcv-105",
         "sourcePortId": "out-image",
         "targetId": "image-mx311aly-124",
@@ -2129,7 +2137,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-109",
+        "id": "edge-mx3asjuv-110",
         "sourceId": "image-mx34cpcv-108",
         "sourcePortId": "out-image",
         "targetId": "image-mx311aly-124",
@@ -2137,7 +2145,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-110",
+        "id": "edge-mx3asjuv-111",
         "sourceId": "image-mx34cpcw-113",
         "sourcePortId": "out-image",
         "targetId": "image-mx311aly-124",
@@ -2145,7 +2153,15 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-111",
+        "id": "edge-mx3asjuv-112",
+        "sourceId": "image-mx34cpcv-112",
+        "sourcePortId": "out-image",
+        "targetId": "image-mx311aly-124",
+        "targetPortId": "in-image",
+        "type": "image"
+      },
+      {
+        "id": "edge-mx3asjuv-113",
         "sourceId": "image-mx34cpcv-104",
         "sourcePortId": "out-image",
         "targetId": "image-mx311cpt-126",
@@ -2153,7 +2169,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-112",
+        "id": "edge-mx3asjuv-114",
         "sourceId": "image-mx34cpcv-105",
         "sourcePortId": "out-image",
         "targetId": "image-mx311cpt-126",
@@ -2161,7 +2177,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-113",
+        "id": "edge-mx3asjuv-115",
         "sourceId": "image-mx34cpcv-108",
         "sourcePortId": "out-image",
         "targetId": "image-mx311cpt-126",
@@ -2169,7 +2185,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-114",
+        "id": "edge-mx3asjuv-116",
         "sourceId": "image-mx34cpcw-113",
         "sourcePortId": "out-image",
         "targetId": "image-mx311cpt-126",
@@ -2177,7 +2193,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-115",
+        "id": "edge-mx3asjuv-117",
         "sourceId": "image-mx34cpcv-112",
         "sourcePortId": "out-image",
         "targetId": "image-mx311cpt-126",
@@ -2185,7 +2201,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-116",
+        "id": "edge-mx3asjuv-118",
         "sourceId": "image-mx34cpcv-109",
         "sourcePortId": "out-image",
         "targetId": "image-mx311ese-128",
@@ -2193,7 +2209,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-117",
+        "id": "edge-mx3asjuv-119",
         "sourceId": "image-mx34cpcv-104",
         "sourcePortId": "out-image",
         "targetId": "image-mx311ese-128",
@@ -2201,7 +2217,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-118",
+        "id": "edge-mx3asjuv-120",
         "sourceId": "image-mx34cpcv-105",
         "sourcePortId": "out-image",
         "targetId": "image-mx311ese-128",
@@ -2209,7 +2225,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-119",
+        "id": "edge-mx3asjuv-121",
         "sourceId": "image-mx34cpcv-108",
         "sourcePortId": "out-image",
         "targetId": "image-mx311ese-128",
@@ -2217,7 +2233,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-120",
+        "id": "edge-mx3asjuv-122",
         "sourceId": "image-mx34cpcw-113",
         "sourcePortId": "out-image",
         "targetId": "image-mx311ese-128",
@@ -2225,7 +2241,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-121",
+        "id": "edge-mx3asjuv-123",
         "sourceId": "image-mx34cpcv-112",
         "sourcePortId": "out-image",
         "targetId": "image-mx311ese-128",
@@ -2233,7 +2249,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-122",
+        "id": "edge-mx3asjuv-124",
         "sourceId": "image-mx34cpcv-104",
         "sourcePortId": "out-image",
         "targetId": "image-mx311gvt-130",
@@ -2241,7 +2257,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-123",
+        "id": "edge-mx3asjuv-125",
         "sourceId": "image-mx34cpcv-103",
         "sourcePortId": "out-image",
         "targetId": "image-mx311gvt-130",
@@ -2249,7 +2265,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-124",
+        "id": "edge-mx3asjuv-126",
         "sourceId": "image-mx34cpcv-105",
         "sourcePortId": "out-image",
         "targetId": "image-mx311gvt-130",
@@ -2257,7 +2273,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-125",
+        "id": "edge-mx3asjuv-127",
         "sourceId": "image-mx34cpcv-108",
         "sourcePortId": "out-image",
         "targetId": "image-mx311gvt-130",
@@ -2265,7 +2281,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-126",
+        "id": "edge-mx3asjuv-128",
         "sourceId": "image-mx34cpcw-113",
         "sourcePortId": "out-image",
         "targetId": "image-mx311gvt-130",
@@ -2273,7 +2289,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-127",
+        "id": "edge-mx3asjuv-129",
         "sourceId": "image-mx34cpcv-112",
         "sourcePortId": "out-image",
         "targetId": "image-mx311gvt-130",
@@ -2281,7 +2297,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-128",
+        "id": "edge-mx3asjuv-130",
         "sourceId": "image-mx34cpcv-101",
         "sourcePortId": "out-image",
         "targetId": "image-mx311izf-132",
@@ -2289,7 +2305,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-129",
+        "id": "edge-mx3asjuv-131",
         "sourceId": "image-mx34cpcv-102",
         "sourcePortId": "out-image",
         "targetId": "image-mx311izf-132",
@@ -2297,7 +2313,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-130",
+        "id": "edge-mx3asjuv-132",
         "sourceId": "image-mx34cpcv-106",
         "sourcePortId": "out-image",
         "targetId": "image-mx311izf-132",
@@ -2305,7 +2321,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-131",
+        "id": "edge-mx3asjuv-133",
         "sourceId": "image-mx34cpcv-110",
         "sourcePortId": "out-image",
         "targetId": "image-mx311izf-132",
@@ -2313,7 +2329,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-132",
+        "id": "edge-mx3asjuv-134",
         "sourceId": "image-mx34cpcv-105",
         "sourcePortId": "out-image",
         "targetId": "image-mx311izf-132",
@@ -2321,7 +2337,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-133",
+        "id": "edge-mx3asjuv-135",
         "sourceId": "image-mx34cpcv-107",
         "sourcePortId": "out-image",
         "targetId": "image-mx311izf-132",
@@ -2329,7 +2345,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-134",
+        "id": "edge-mx3asjuv-136",
         "sourceId": "image-mx34cpcv-111",
         "sourcePortId": "out-image",
         "targetId": "image-mx311izf-132",
@@ -2337,7 +2353,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-135",
+        "id": "edge-mx3asjuv-137",
         "sourceId": "image-mx34cpcv-104",
         "sourcePortId": "out-image",
         "targetId": "image-mx311l5e-134",
@@ -2345,7 +2361,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-136",
+        "id": "edge-mx3asjuv-138",
         "sourceId": "image-mx34cpcv-103",
         "sourcePortId": "out-image",
         "targetId": "image-mx311l5e-134",
@@ -2353,7 +2369,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-137",
+        "id": "edge-mx3asjuv-139",
         "sourceId": "image-mx34cpcv-105",
         "sourcePortId": "out-image",
         "targetId": "image-mx311l5e-134",
@@ -2361,7 +2377,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-138",
+        "id": "edge-mx3asjuv-140",
         "sourceId": "image-mx34cpcv-108",
         "sourcePortId": "out-image",
         "targetId": "image-mx311l5e-134",
@@ -2369,7 +2385,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-139",
+        "id": "edge-mx3asjuv-141",
         "sourceId": "image-mx34cpcv-107",
         "sourcePortId": "out-image",
         "targetId": "image-mx311l5e-134",
@@ -2377,7 +2393,7 @@
         "type": "image"
       },
       {
-        "id": "edge-mx3ac74n-140",
+        "id": "edge-mx3asjuv-142",
         "sourceId": "image-mx34cpcw-113",
         "sourcePortId": "out-image",
         "targetId": "image-mx311l5e-134",

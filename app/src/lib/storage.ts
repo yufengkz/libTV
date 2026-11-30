@@ -21,7 +21,9 @@ export function saveProject(project: CanvasProject): CanvasProject[] {
   if (typeof window === "undefined") return [];
   const all = loadProjects();
   const idx = all.findIndex((p) => p.id === project.id);
-  const updated = { ...project, updatedAt: Date.now() };
+  // 注意：本地快照必须保留工程自己的 updatedAt，不能在这里盖 Date.now()。
+  // 否则本地永远“看起来更新”，加载时的取新合并会把旧内容误判为新版本回推到服务端。
+  const updated = { ...project, updatedAt: project.updatedAt || Date.now() };
   if (idx >= 0) {
     all[idx] = updated;
   } else {

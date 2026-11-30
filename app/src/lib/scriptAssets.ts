@@ -151,9 +151,12 @@ export function planShotReferences(
 
   shotNos.forEach((shotNo) => {
     const text = shotText(shotNo) || "";
+    // 候选 = 这一镜的标签里点了名，或者镜头正文/关键帧标题里实打实提到了它的全名。
+    // 后者很关键：剧本标签常常漏写（S03 标签只写了「承霄盘」，正文里却有「锈骨钳」），
+    // 只看标签会让这一镜的道具永远接不上线。
     const cands = assets
-      .filter((a) => a.shots.includes(shotNo))
-      .map((a) => ({ a, s: scoreAsset(a, text) }))
+      .map((a) => ({ a, s: scoreAsset(a, text), tagged: a.shots.includes(shotNo) }))
+      .filter((c) => c.tagged || (c.a.name.length >= 2 && text.includes(c.a.name)))
       .sort(
         (x, y) =>
           y.s - x.s ||
