@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# Next.js build output & cache
+.next/
+out/
+
+# Build info & system files
+tsconfig.tsbuildinfo
+.DS_Store
+
+# Logs
+*.log

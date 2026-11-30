@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+:root {
+  --bg-page: #141414;
+  --bg-sidebar: #121212;
+  --bg-surface: #171717;
+  --bg-surface-elevated: #1f1f1f;
+  --bg-surface-hover: #262626;
+  --bg-glass-active: #1f1f1ff2;
+  --bg-card-subtle: #ffffff0d;
+  --bg-pill-subtle: #ffffff0f;
+  --bg-chip-dark: #363636;
+  --bg-brand-soft: #08b6dd1f;
+  --bg-brand-soft-strong: #31d2f626;
+  --bg-danger-soft: #f871711a;
+
+  --fg-default: #f7f7f7;
+  --fg-white: #ffffff;
+  --fg-secondary: #a8a8a8;
+  --fg-muted: #ffffff99;
+  --fg-subtle: #ffffff4d;
+  --fg-brand: #04caf6;
+  --fg-brand-bright: #09caf5;
+  --fg-brand-dark: #04202f;
+  --fg-danger: #f87171;
+
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-default: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.2);
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --radius-full: 9999px;
+
+  --header-height: 64px;
+  --sidebar-width: 240px;
+  --banner-height: 60px;
+
+  --font-sans: -apple-system, system-ui, "PingFang SC", Inter, "Noto Sans SC", "Microsoft YaHei", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-page);
+  color: var(--fg-default);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+body {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+@media (min-width: 992px) {
+  body {
+    font-size: 14px;
+  }
+}
+
+/* Custom sleek dark scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Hero dotted canvas card pattern */
+.hero-dot-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Edge flow animation */
+@keyframes edgeFlow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-edge-flow {
+  stroke-dasharray: 6 6;
+  animation: edgeFlow 0.7s linear infinite;
+}
+
+@keyframes shimmerPulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.animate-shimmer {
+  animation: shimmerPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes subtleGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 1px rgba(4, 202, 246, 0.35), 0 0 18px rgba(4, 202, 246, 0.14);
+  }
+  50% {
+    box-shadow: 0 0 0 1.5px rgba(4, 202, 246, 0.75), 0 0 28px rgba(4, 202, 246, 0.3);
+  }
+}
+
+.node-running-glow {
+  animation: subtleGlow 1.5s ease-in-out infinite;
+}
