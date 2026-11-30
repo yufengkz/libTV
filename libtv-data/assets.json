@@ -1,0 +1,20 @@
+[
+  {
+    "id": "asset-mx21xuw0-104",
+    "name": "4宫格剧情推演 (±3秒)",
+    "type": "image",
+    "thumbnailUrl": "/api/media/file/648da7f41958eab9bac6642e.webp",
+    "prompt": "雨夜霓虹都市天台，身穿黑色机能风衣的少女手持发光星图罗盘，电影级布光",
+    "model": "Seedream 5.5",
+    "createdAt": 1795969618848
+  },
+  {
+    "id": "asset-mx21xql2-103",
+    "name": "角色三视图一致性",
+    "type": "character",
+    "thumbnailUrl": "/api/media/file/a685a428cfc8d2d29ec05b8c.png",
+    "prompt": "主角三视图锚点：黑发机能风衣少女，银色耳坠，青色瞳孔",
+    "model": "libTV",
+    "createdAt": 1795969613270
+  }
+]

@@ -1,0 +1,67 @@
+{
+  "canvas_config": {
+    "width": 1920,
+    "height": 1080,
+    "ratio": "original"
+  },
+  "duration": 5000000,
+  "fps": 24,
+  "id": "libtv_1795964706323",
+  "name": "MuseTest",
+  "materials": {
+    "videos": [
+      {
+        "id": "libtv_vmat_1",
+        "type": "video",
+        "material_name": "S01",
+        "path": "G:\\ai\\libTV\\libtv-data\\media\\f17cd7362756be9a40bff068.mp4",
+        "duration": 5000000,
+        "width": 1920,
+        "height": 1080
+      }
+    ],
+    "audios": [],
+    "texts": [
+      {
+        "id": "libtv_tmat_1",
+        "type": "subtitle",
+        "content": "{\"text\":\"测试字幕\",\"styles\":[{\"fill\":{\"content\":{\"solid\":{\"color\":[1,1,1]}}},\"size\":8}]}"
+      }
+    ]
+  },
+  "tracks": [
+    {
+      "id": "track_video_0",
+      "type": "video",
+      "segments": [
+        {
+          "id": "libtv_vseg_1",
+          "material_id": "libtv_vmat_1",
+          "source_timerange": {
+            "start": 0,
+            "duration": 5000000
+          },
+          "target_timerange": {
+            "start": 0,
+            "duration": 5000000
+          },
+          "extra_material_refs": []
+        }
+      ]
+    },
+    {
+      "id": "track_text_0",
+      "type": "text",
+      "segments": [
+        {
+          "id": "libtv_tseg_1",
+          "material_id": "libtv_tmat_1",
+          "target_timerange": {
+            "start": 0,
+            "duration": 5000000
+          }
+        }
+      ]
+    }
+  ]
+}

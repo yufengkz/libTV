@@ -1,0 +1,106 @@
+{
+  "providers": [
+    {
+      "id": "openai-compat",
+      "name": "OpenAI 兼容 / 中转站",
+      "protocol": "openai",
+      "baseUrl": "https://api.openai.com/v1",
+      "apiKey": "",
+      "enabled": false,
+      "chatModels": [
+        "gpt-4o",
+        "gpt-4o-mini",
+        "deepseek-chat",
+        "claude-sonnet-4-20250514"
+      ],
+      "imageModels": [
+        "gpt-image-1",
+        "dall-e-3",
+        "flux-pro-1.1",
+        "seedream-3.0"
+      ],
+      "videoModels": [
+        "sora-2",
+        "kling-v2-1",
+        "wan-2.1",
+        "seedance-1-pro"
+      ],
+      "audioModels": [
+        "tts-1",
+        "tts-1-hd"
+      ],
+      "videoEndpointPath": "/videos"
+    },
+    {
+      "id": "muse2api-local",
+      "name": "本地 Muse2API / 逆向池",
+      "protocol": "openai",
+      "baseUrl": "http://127.0.0.1:18610/v1",
+      "apiKey": "ed786c3231f2950c87077724d10ffa489377a74c480670528c6082f4e15a126a",
+      "enabled": true,
+      "chatModels": [
+        "muse-spark"
+      ],
+      "imageModels": [
+        "muse-image",
+        "doubao-image"
+      ],
+      "videoModels": [
+        "muse-video",
+        "doubao-video"
+      ],
+      "audioModels": [],
+      "videoEndpointPath": "/videos"
+    },
+    {
+      "id": "gemini-official",
+      "name": "Google Gemini API",
+      "protocol": "gemini",
+      "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
+      "apiKey": "",
+      "enabled": false,
+      "chatModels": [
+        "gemini-2.5-flash",
+        "gemini-2.5-pro"
+      ],
+      "imageModels": [
+        "imagen-3.0-generate-002"
+      ],
+      "videoModels": [
+        "veo-2.0-generate-001"
+      ],
+      "audioModels": []
+    },
+    {
+      "id": "anthropic-official",
+      "name": "Anthropic Claude",
+      "protocol": "anthropic",
+      "baseUrl": "https://api.anthropic.com/v1",
+      "apiKey": "",
+      "enabled": false,
+      "chatModels": [
+        "claude-sonnet-4-20250514",
+        "claude-3-5-haiku-20241022"
+      ],
+      "imageModels": [],
+      "videoModels": [],
+      "audioModels": []
+    }
+  ],
+  "defaults": {
+    "chatProviderId": "muse2api-local",
+    "chatModel": "muse-spark",
+    "imageProviderId": "muse2api-local",
+    "imageModel": "muse-image",
+    "videoProviderId": "muse2api-local",
+    "videoModel": "muse-video",
+    "audioProviderId": "openai-compat",
+    "audioModel": "tts-1"
+  },
+  "comfyuiUrl": "http://127.0.0.1:8188",
+  "ffmpegPath": "",
+  "maxConcurrency": 1,
+  "enableCache": true,
+  "autoRetry": true,
+  "budgetLimitCredits": 0
+}
