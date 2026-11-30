@@ -287,6 +287,8 @@ export interface ProviderCard {
   imageModels: string[];
   videoModels: string[];
   audioModels: string[];
+  /** 渠道级音色映射：app 里的中文音色标签 → 该渠道真实音色名 */
+  voiceMap?: Record<string, string>;
   videoEndpointPath?: string; // 自定义视频生成路径，默认 /videos
 }
 

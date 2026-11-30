@@ -38,18 +38,17 @@ export function resolveProvider(
       : config.defaults.audioModel;
 
   const targetId = overrideProviderId || defaultProviderId;
-  let provider =
-    config.providers.find((p) => p.id === targetId && p.enabled && p.apiKey?.trim()) ||
-    config.providers.find((p) => p.enabled && p.apiKey?.trim()) ||
-    null;
+  const isLocalUrl = (p: { baseUrl?: string }) =>
+    /^https?:\/\/(127\.0\.0\.1|localhost)/i.test(p.baseUrl || "");
 
-  // 若本地代理（如 muse2api）不需要 key 或启用了自定义本机地址，也允许匹配
-  if (!provider && targetId) {
-    const candidate = config.providers.find((p) => p.id === targetId && p.enabled);
-    if (candidate && /^https?:\/\/(127\.0\.0\.1|localhost)/i.test(candidate.baseUrl)) {
-      provider = candidate;
-    }
-  }
+  // 目标渠道优先；本地服务（如 edge-tts / muse2api）允许没有 key 也直接命中
+  let provider =
+    config.providers.find(
+      (p) => p.id === targetId && p.enabled && (p.apiKey?.trim() || isLocalUrl(p))
+    ) ||
+    config.providers.find((p) => p.enabled && p.apiKey?.trim()) ||
+    config.providers.find((p) => p.enabled && isLocalUrl(p)) ||
+    null;
 
   const slotModels = provider
     ? capability === "chat"
@@ -70,19 +69,44 @@ export function resolveProvider(
   return { config, provider, model };
 }
 
-// 将比例折算为 OpenAI 兼容尺寸
-export function aspectToSize(aspectRatio?: string): string {
-  switch (aspectRatio) {
-    case "9:16":
-      return "1024x1536";
-    case "16:9":
-    case "2.35:1":
-      return "1536x1024";
-    case "3:4":
-      return "1024x1365";
-    default:
-      return "1024x1024";
+// 将「比例 + 分辨率档位」折算为 OpenAI 兼容尺寸
+// 档位按长边计算：720p=1280 / 1K=1024 / 1080p=1920 / 2K=2560 / 4K=3840，短边按比例推导并对齐到 8 像素
+export function aspectToSize(aspectRatio?: string, resolution?: string): string {
+  const ar = aspectRatio || "16:9";
+  const RATIOS: Record<string, [number, number]> = {
+    "16:9": [16, 9],
+    "2.35:1": [235, 100],
+    "9:16": [9, 16],
+    "3:4": [3, 4],
+    "4:3": [4, 3],
+    "1:1": [1, 1],
+  };
+  const [rw, rh] = RATIOS[ar] || RATIOS["16:9"];
+  const TIER_LONG_EDGE: Record<string, number> = {
+    "720p": 1280,
+    "1k": 1024,
+    "1080p": 1920,
+    "2k": 2560,
+    "4k": 3840,
+  };
+  const longEdge = TIER_LONG_EDGE[String(resolution || "").toLowerCase()];
+  if (!longEdge) {
+    // 未指定分辨率时保持历史默认行为
+    switch (ar) {
+      case "9:16":
+        return "1024x1536";
+      case "16:9":
+      case "2.35:1":
+        return "1536x1024";
+      case "3:4":
+        return "1024x1365";
+      default:
+        return "1024x1024";
+    }
   }
+  const align8 = (n: number) => Math.max(64, Math.round(n / 8) * 8);
+  const shortEdge = align8((longEdge * Math.min(rw, rh)) / Math.max(rw, rh));
+  return rw >= rh ? `${longEdge}x${shortEdge}` : `${shortEdge}x${longEdge}`;
 }
 
 // 将本地 /api/media/file/xxx 或 data URL 转为 Buffer 与 MIME
@@ -233,6 +257,7 @@ export async function callImageGeneration(params: {
   providerId?: string;
   model?: string;
   aspectRatio?: string;
+  resolution?: string;
   count?: number;
   referenceImages?: string[];
 }): Promise<{ images: string[]; providerName: string; model: string }> {
@@ -280,7 +305,7 @@ export async function callImageGeneration(params: {
   }
 
   // OpenAI 兼容协议：有参考图时优先走 /images/edits；仅当上游明确不支持 (404/405/501) 时才回退 /images/generations
-  const size = aspectToSize(params.aspectRatio);
+  const size = aspectToSize(params.aspectRatio, params.resolution);
   let data: { data?: Array<{ url?: string; b64_json?: string }> } | null = null;
   const refCount = params.referenceImages?.length || 0;
 
@@ -356,6 +381,7 @@ export async function createVideoTask(params: {
   providerId?: string;
   model?: string;
   duration?: number;
+  resolution?: string;
   aspectRatio?: string;
   firstFrameUrl?: string;
   tailFrameUrl?: string;
@@ -402,6 +428,9 @@ export async function createVideoTask(params: {
       seconds: params.duration || 5,
       duration: params.duration || 5,
       aspect_ratio: params.aspectRatio === "2.35:1" ? "16:9" : params.aspectRatio || "16:9",
+      ...(params.resolution
+        ? { resolution: params.resolution, size: aspectToSize(params.aspectRatio, params.resolution) }
+        : {}),
       generate_audio: true,
       with_audio: true,
       ...(firstFrame ? { image: firstFrame, first_frame_image: firstFrame } : {}),
@@ -525,13 +554,20 @@ export async function callAudioGeneration(params: {
 
   const base = normalizeBaseUrl(provider.baseUrl);
   const key = provider.apiKey?.trim() || "";
-  const voiceMap: Record<string, string> = {
+  // 音色解析：渠道自带的 voiceMap（如本地 edge-tts 的 zh-CN-* 音色）优先，
+  // 没配才回落到 OpenAI 内置的 6 个音色名，最后才原样透传
+  const builtinVoiceMap: Record<string, string> = {
     磁性电影旁白: "onyx",
     温柔少女音: "nova",
     紧张悬疑男声: "echo",
     古风戏腔: "shimmer",
   };
-  const resolvedVoice = voiceMap[params.voice || ""] || "alloy";
+  const voiceMap: Record<string, string> = {
+    ...builtinVoiceMap,
+    ...(provider.voiceMap || {}),
+  };
+  const requestedVoice = params.voice || "";
+  const resolvedVoice = voiceMap[requestedVoice] || requestedVoice || "alloy";
 
   const res = await fetch(`${base}/audio/speech`, {
     method: "POST",
@@ -545,7 +581,7 @@ export async function callAudioGeneration(params: {
       voice: resolvedVoice,
       response_format: "mp3",
     }),
-    signal: AbortSignal.timeout(90_000),
+    signal: AbortSignal.timeout(240_000),
   });
   if (!res.ok) {
     throw new Error(`音频合成失败 (${res.status}): ${(await res.text()).slice(0, 240)}`);

@@ -11,3 +11,10 @@ tsconfig.tsbuildinfo
 
 # Logs
 *.log
+
+# Local TTS service (edge-tts)
+tts-edge/.venv/
+tts-edge/__pycache__/
+
+# Runtime config backups
+libtv-data/*.bak-*

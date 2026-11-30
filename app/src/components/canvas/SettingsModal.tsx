@@ -317,6 +317,34 @@ export function SettingsModal({
                         ))}
                       </div>
 
+                      {/* 渠道级音色映射：中文标签 → 该渠道真实音色名（如 zh-CN-YunjianNeural） */}
+                      <div>
+                        <label className="mb-1 block text-[10px] text-white/45">
+                          音色映射（标签:音色，逗号分隔）
+                        </label>
+                        <input
+                          type="text"
+                          aria-label="音色映射"
+                          value={Object.entries(p.voiceMap || {})
+                            .map(([k, v]) => `${k}:${v}`)
+                            .join(", ")}
+                          onChange={(e) => {
+                            const map: Record<string, string> = {};
+                            e.target.value
+                              .split(/[,，]/)
+                              .map((s) => s.trim())
+                              .filter(Boolean)
+                              .forEach((pair) => {
+                                const i = pair.indexOf(":");
+                                if (i > 0) map[pair.slice(0, i).trim()] = pair.slice(i + 1).trim();
+                              });
+                            updateProvider(p.id, { voiceMap: map });
+                          }}
+                          placeholder="磁性电影旁白:zh-CN-YunjianNeural, 温柔少女音:zh-CN-XiaoxiaoNeural"
+                          className="h-7 w-full rounded border border-white/10 bg-[#101116] px-2 text-[10px] text-white/85"
+                        />
+                      </div>
+
                       {st && (
                         <div
                           className={`flex items-center gap-1.5 text-[11px] ${
