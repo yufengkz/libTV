@@ -1836,24 +1836,20 @@ export function CanvasEditor() {
         columns.get(col)!.push(n);
       });
 
-      // 按「深度泳道 + 列内分栏」排布：原实现每层只排一竖列，节点一多就排成一条长龙，
-      // 缩放后端口全部叠成几个像素，反而没法连线。这里每层最多 4 个节点一栏，超出另起一栏。
-      const PER_LANE = 4;
-      const LANE_GAP = 56;
+      // 分镜 / 视频等剩余节点也严格竖排：同一层就一列，从上往下依次排，不再拆成两栏
+      const COL_STEP_GAP = 152;
       const sortedCols = [...columns.keys()].sort((a, b) => a - b);
       sortedCols.forEach((colIdx) => {
         // 同一层内按标题排序，关键帧/视频就会 S01→S08 顺序落位，不会打乱成 S01/S02/S07/S03
         const list = [...columns.get(colIdx)!].sort((a, b) => a.title.localeCompare(b.title));
+        if (list.length === 0) return;
         const laneWidth = Math.max(320, ...list.map((n) => n.width));
-        const laneCount = Math.ceil(list.length / PER_LANE);
-        for (let lane = 0; lane < laneCount; lane += 1) {
-          let cursorY = 110;
-          list.slice(lane * PER_LANE, (lane + 1) * PER_LANE).forEach((n) => {
-            laidOut.push({ ...n, x: cursorX + lane * (laneWidth + LANE_GAP), y: cursorY });
-            cursorY += n.height + 48;
-          });
-        }
-        cursorX += laneCount * laneWidth + (laneCount - 1) * LANE_GAP + 104;
+        let cursorY = COL_START_Y;
+        list.forEach((n) => {
+          laidOut.push({ ...n, x: cursorX, y: cursorY });
+          cursorY += n.height + COL_ROW_GAP;
+        });
+        cursorX += laneWidth + COL_STEP_GAP;
       });
 
       const laidMap = new Map(laidOut.map((n) => [n.id, n]));
