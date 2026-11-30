@@ -37,6 +37,7 @@ interface InspectorPanelProps {
   onSaveToAsset: (node: CanvasNode) => void;
   onOpenSettings?: () => void;
   onAutoLayout?: () => void;
+  onDisconnectUpstream?: (nodeId: string, upstreamId: string) => void;
 }
 
 export function InspectorPanel({
@@ -52,6 +53,7 @@ export function InspectorPanel({
   onSaveToAsset,
   onOpenSettings,
   onAutoLayout,
+  onDisconnectUpstream,
 }: InspectorPanelProps) {
   const configuredProviders = (appConfig?.providers || []).filter(
     (p) => p.enabled && (p.hasApiKey || /^https?:\/\/(127\.0\.0\.1|localhost)/i.test(p.baseUrl))
@@ -197,10 +199,23 @@ export function InspectorPanel({
                 {upstreamNodes.map((up) => (
                   <div
                     key={up.id}
-                    className="flex items-center justify-between rounded-md bg-white/[0.05] px-2.5 py-1.5 text-[11px]"
+                    className="flex items-center justify-between gap-2 rounded-md bg-white/[0.05] px-2.5 py-1.5 text-[11px]"
                   >
                     <span className="truncate text-white/90">{up.title}</span>
-                    <span className="text-[10px] text-[#04caf6]">{up.kind}</span>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      <span className="text-[10px] text-[#04caf6]">{up.kind}</span>
+                      {onDisconnectUpstream && (
+                        <button
+                          type="button"
+                          title="断开这条上游连线"
+                          aria-label={`断开 ${up.title} 的上游连线`}
+                          onClick={() => onDisconnectUpstream(node.id, up.id)}
+                          className="cursor-pointer rounded px-1 text-[10px] text-white/40 hover:bg-red-500/20 hover:text-red-300"
+                        >
+                          断开
+                        </button>
+                      )}
+                    </span>
                   </div>
                 ))}
               </div>

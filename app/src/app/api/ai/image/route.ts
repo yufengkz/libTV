@@ -10,6 +10,7 @@ export async function POST(req: NextRequest) {
       providerId: body.providerId,
       model: body.model,
       aspectRatio: body.aspectRatio,
+      resolution: body.resolution,
       count: body.count,
       referenceImages: Array.isArray(body.referenceImages) ? body.referenceImages : [],
     });

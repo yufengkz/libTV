@@ -4,12 +4,19 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation";
 import {
   Activity,
+  AlignCenterHorizontal,
+  AlignCenterVertical,
   AlignHorizontalDistributeCenter,
   AlignStartHorizontal,
   AlignStartVertical,
+  AlignVerticalDistributeCenter,
   Bot,
   Box,
+  ChevronDown,
+  ChevronUp,
+  Compass,
   Copy,
+  Cpu,
   Download,
   Eye,
   EyeOff,
@@ -25,7 +32,9 @@ import {
   LayoutGrid,
   ListTree,
   Magnet,
+  Maximize,
   Maximize2,
+  Minimize,
   MousePointer2,
   Music,
   PackagePlus,
@@ -42,15 +51,16 @@ import {
   Square,
   Star,
   StickyNote,
+  Sun,
   Trash2,
   Type,
   Undo2,
   Upload,
-  Users,
   Video,
   Wand2,
   Workflow,
   X,
+  Zap,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -97,6 +107,8 @@ import {
   compileMultiAnglePrompt,
   compileRelightPrompt,
 } from "@/lib/promptCompiler";
+import { parseScriptAssets } from "@/lib/scriptAssets";
+import { parseScriptDialogue } from "@/lib/scriptVoice";
 import { CanvasNodeCard } from "./CanvasNodeCard";
 import { AgentSidebar } from "./AgentSidebar";
 import { InspectorPanel } from "./InspectorPanel";
@@ -104,10 +116,29 @@ import { SettingsModal } from "./SettingsModal";
 import { TaskQueueDrawer } from "./TaskQueueDrawer";
 import { FloatingActionType, FloatingNodeToolbar } from "./FloatingNodeToolbar";
 import { CreationOmnibar, OmnibarGeneratePayload } from "./CreationOmnibar";
+import { CompareLightbox, LightboxPayload } from "./CompareLightbox";
 
 type ToolMode = "select" | "pan";
 type LeftDrawerTab = null | "add" | "projects" | "templates" | "assets" | "layers";
 type EdgeStyle = "bezier" | "step";
+
+const CLIPBOARD_STORAGE_KEY = "libtv_canvas_clipboard_v1";
+
+const NODE_MINIMAP_COLORS: Record<NodeKind, string> = {
+  text: "#a78bfa",
+  script: "#c084fc",
+  image: "#09caf5",
+  video: "#34d399",
+  audio: "#fbbf24",
+  threeD: "#f472b6",
+  smartEdit: "#38bdf8",
+  asset: "#2dd4bf",
+  relight: "#f59e0b",
+  multiAngle: "#06b6d4",
+  comfy: "#10b981",
+  frame: "rgba(9,202,245,0.16)",
+  note: "#fbbf24",
+};
 
 interface HistorySnapshot {
   nodes: CanvasNode[];
@@ -121,6 +152,15 @@ interface ConnectingState {
   dir: "out" | "in";
   cursorX: number;
   cursorY: number;
+}
+
+interface ProximityCandidate {
+  hintNodeId: string;
+  sourceId: string;
+  sourcePortId: string;
+  targetId: string;
+  targetPortId: string;
+  type: PortType;
 }
 
 function getPortPosition(node: CanvasNode, portId: string, dir: "in" | "out") {
@@ -144,6 +184,126 @@ function makeEdgePath(x1: number, y1: number, x2: number, y2: number, style: Edg
   return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
 }
 
+function isPortTypeCompatible(sourceType: PortType, targetType: PortType): boolean {
+  return sourceType === targetType || (sourceType === "3d" && targetType === "image");
+}
+
+function wouldCreateCycle(edges: CanvasEdge[], sourceId: string, targetId: string): boolean {
+  if (sourceId === targetId) return true;
+  const visited = new Set<string>();
+  const stack = [targetId];
+  while (stack.length > 0) {
+    const cur = stack.pop()!;
+    if (cur === sourceId) return true;
+    if (visited.has(cur)) continue;
+    visited.add(cur);
+    for (const e of edges) {
+      if (e.sourceId === cur && !visited.has(e.targetId)) {
+        stack.push(e.targetId);
+      }
+    }
+  }
+  return false;
+}
+
+function findBestPortPair(
+  src: CanvasNode,
+  tgt: CanvasNode,
+  edges: CanvasEdge[],
+  preferredSourcePort?: NodePort,
+  preferredTargetPort?: NodePort
+): { sourcePort: NodePort; targetPort: NodePort; type: PortType } | null {
+  if (src.id === tgt.id || src.kind === "frame" || src.kind === "note" || tgt.kind === "frame" || tgt.kind === "note") {
+    return null;
+  }
+  if (wouldCreateCycle(edges, src.id, tgt.id)) return null;
+  const srcPorts = preferredSourcePort ? [preferredSourcePort] : src.outputs;
+  const tgtPorts = preferredTargetPort ? [preferredTargetPort] : tgt.inputs;
+  for (const sp of srcPorts) {
+    for (const tp of tgtPorts) {
+      if (!isPortTypeCompatible(sp.type, tp.type)) continue;
+      const dup = edges.some(
+        (e) =>
+          e.sourceId === src.id &&
+          e.sourcePortId === sp.id &&
+          e.targetId === tgt.id &&
+          e.targetPortId === tp.id
+      );
+      if (!dup) {
+        return { sourcePort: sp, targetPort: tp, type: sp.type };
+      }
+    }
+  }
+  return null;
+}
+
+// MOMO 风格贴近自动连线检测（左右 ≤ 90px 且纵向重叠 > 24px）
+function findProximityCandidate(
+  dragged: CanvasNode,
+  dragX: number,
+  dragY: number,
+  allNodes: CanvasNode[],
+  edges: CanvasEdge[]
+): ProximityCandidate | null {
+  if (dragged.kind === "frame" || dragged.kind === "note") return null;
+  let best: { dist: number; cand: ProximityCandidate } | null = null;
+  const dRight = dragX + dragged.width;
+  const dBottom = dragY + dragged.height;
+
+  for (const other of allNodes) {
+    if (other.id === dragged.id || other.kind === "frame" || other.kind === "note") continue;
+    const oRight = other.x + other.width;
+    const oBottom = other.y + other.height;
+    const overlapY = Math.min(dBottom, oBottom) - Math.max(dragY, other.y);
+    if (overlapY < 24) continue;
+
+    // dragged 在 other 右侧（other -> dragged）
+    const gapRight = dragX - oRight;
+    if (gapRight >= -18 && gapRight <= 92) {
+      const pair = findBestPortPair(other, dragged, edges);
+      if (pair) {
+        const dist = Math.abs(gapRight);
+        if (!best || dist < best.dist) {
+          best = {
+            dist,
+            cand: {
+              hintNodeId: other.id,
+              sourceId: other.id,
+              sourcePortId: pair.sourcePort.id,
+              targetId: dragged.id,
+              targetPortId: pair.targetPort.id,
+              type: pair.type,
+            },
+          };
+        }
+      }
+    }
+
+    // dragged 在 other 左侧（dragged -> other）
+    const gapLeft = other.x - dRight;
+    if (gapLeft >= -18 && gapLeft <= 92) {
+      const pair = findBestPortPair(dragged, other, edges);
+      if (pair) {
+        const dist = Math.abs(gapLeft);
+        if (!best || dist < best.dist) {
+          best = {
+            dist,
+            cand: {
+              hintNodeId: other.id,
+              sourceId: dragged.id,
+              sourcePortId: pair.sourcePort.id,
+              targetId: other.id,
+              targetPortId: pair.targetPort.id,
+              type: pair.type,
+            },
+          };
+        }
+      }
+    }
+  }
+  return best?.cand || null;
+}
+
 // 清洗被刷新/重启中断的瞬态 running 状态，防止节点永久卡死（借鉴 infinite-canvas resetInterruptedGeneration）
 function sanitizeLoadedProject(proj: CanvasProject): CanvasProject {
   return {
@@ -154,6 +314,34 @@ function sanitizeLoadedProject(proj: CanvasProject): CanvasProject {
         : n
     ),
   };
+}
+
+// 内容指纹：剥掉易变字段后算出的项目摘要，只用于判断“用户内容是否真的变了”。
+// 易变字段——节点运行态（status/progress）、单次运行耗时/错误（lastRunMs/lastError）、
+// 画布视口（平移/缩放）与保存时间戳（updatedAt）——变化时不代表内容改动；
+// 自动保存本身每次 project 变化照常落盘（进度必须持久化），只是不翻动“保存中...”提示。
+// 指纹键序固定，同一内容每次算出同一字符串。
+function stableProjectFingerprint(proj: CanvasProject): string {
+  const nodes = proj.nodes.map((n) => {
+    const dataCopy = { ...(n.data || {}) };
+    delete dataCopy.lastRunMs;
+    delete dataCopy.lastError;
+    return {
+      id: n.id,
+      kind: n.kind,
+      title: n.title,
+      x: n.x,
+      y: n.y,
+      width: n.width,
+      height: n.height,
+      locked: n.locked,
+      muted: n.muted,
+      inputs: n.inputs,
+      outputs: n.outputs,
+      data: dataCopy,
+    };
+  });
+  return JSON.stringify({ id: proj.id, name: proj.name, description: proj.description, nodes, edges: proj.edges });
 }
 
 // 查找不与已有工作节点重叠的放置坐标（防止派生/新增节点直接叠压已有节点）
@@ -197,6 +385,7 @@ export function CanvasEditor() {
   const [savedProjects, setSavedProjects] = useState<CanvasProject[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+  const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
   const [toolMode, setToolMode] = useState<ToolMode>("select");
   const [edgeStyle, setEdgeStyle] = useState<EdgeStyle>("bezier");
   const [snapEnabled, setSnapEnabled] = useState(true);
@@ -209,7 +398,7 @@ export function CanvasEditor() {
   const [isPipelineRunning, setIsPipelineRunning] = useState(false);
   const [autoSaveLabel, setAutoSaveLabel] = useState("已自动保存");
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const [lightbox, setLightbox] = useState<{ url: string; title: string } | null>(null);
+  const [lightbox, setLightbox] = useState<LightboxPayload | null>(null);
 
   // 全栈增强状态：模型配置、任务队列、可复用工作流、Agent 加载态与全链路取消信号
   const [appConfig, setAppConfig] = useState<AppConfig | null>(null);
@@ -220,14 +409,37 @@ export function CanvasEditor() {
   const [jobs, setJobs] = useState<GenJob[]>([]);
   const [customWorkflows, setCustomWorkflows] = useState<ReusableWorkflowTemplate[]>([]);
   const [agentBusy, setAgentBusy] = useState(false);
-  const [dismissedOmnibarNodeId, setDismissedOmnibarNodeId] = useState<string | null>(null);
+  // 指令框默认收起：单击选中只出选中态，双击节点或点工具栏「指令栏」才展开，避免长期遮挡画布
+  const [expandedOmnibarNodeId, setExpandedOmnibarNodeId] = useState<string | null>(null);
+  const omnibarHintRef = useRef(false);
   const [floatingBusyAction, setFloatingBusyAction] = useState<string | null>(null);
   const [edgesHidden, setEdgesHidden] = useState(false);
   const [projectSearch, setProjectSearch] = useState("");
+  const [toolboxSearch, setToolboxSearch] = useState("");
   const [nodeSearchOpen, setNodeSearchOpen] = useState(false);
   const [nodeSearchQuery, setNodeSearchQuery] = useState("");
+  const [nodeSearchIdx, setNodeSearchIdx] = useState(0);
+  const [spotlightOpen, setSpotlightOpen] = useState(false);
+  const [spotlightQuery, setSpotlightQuery] = useState("");
+  const [spotlightIdx, setSpotlightIdx] = useState(0);
+  const [slashMenuOpen, setSlashMenuOpen] = useState(false);
+  const [slashQuery, setSlashQuery] = useState("");
+  const [slashIdx, setSlashIdx] = useState(0);
+  const [quickPaletteIdx, setQuickPaletteIdx] = useState(0);
+  const [immersiveMode, setImmersiveMode] = useState(false);
+  const [minimapCollapsed, setMinimapCollapsed] = useState(false);
+  const [zoomMenuOpen, setZoomMenuOpen] = useState(false);
+  const [clearConfirmArmed, setClearConfirmArmed] = useState(false);
+  const [fileDropActive, setFileDropActive] = useState(false);
+  const [isInteractingCanvas, setIsInteractingCanvas] = useState(false);
+  const [proximityTarget, setProximityTarget] = useState<ProximityCandidate | null>(null);
+  const [wireHoverNodeId, setWireHoverNodeId] = useState<string | null>(null);
+  const clearConfirmTimerRef = useRef<number | null>(null);
   const pipelineAbortRef = useRef<AbortController | null>(null);
   const saveTimerRef = useRef<number | null>(null);
+  // 上次成功落盘的项目内容指纹（见 stableProjectFingerprint）：只有指纹变了，
+  // 才说明用户内容真的改了，才翻动“保存中...”提示；进度/状态类变化不翻动。
+  const lastSavedFingerprintRef = useRef<string | null>(null);
 
   // Undo/Redo stacks
   const [past, setPast] = useState<HistorySnapshot[]>([]);
@@ -248,6 +460,7 @@ export function CanvasEditor() {
     worldX: number;
     worldY: number;
     nodeId?: string;
+    multiSelect?: boolean;
     fromPort?: { nodeId: string; portId: string; type: PortType };
   } | null>(null);
   const [quickPalette, setQuickPalette] = useState<{
@@ -390,11 +603,17 @@ export function CanvasEditor() {
     const cleanForSave = sanitizeLoadedProject(target);
     // localStorage 仅静默做离线兜底，不再覆盖 savedProjects UI 状态（杜绝 28 -> 2 -> 28 闪烁）
     saveProject(cleanForSave);
+    const targetFingerprint = stableProjectFingerprint(target);
     apiClient
       .saveProject(cleanForSave, keepalive)
       .then((res) => {
         if (Array.isArray(res.projects)) setSavedProjects(res.projects);
-        setAutoSaveLabel("已自动保存");
+        lastSavedFingerprintRef.current = targetFingerprint;
+        // 只有当前画布内容与刚保存的一致时才显示“已自动保存”；
+        // 保存期间若又有新改动，待命的防抖保存会接手，提示保持“保存中...”不动。
+        if (stableProjectFingerprint(projectRef.current) === targetFingerprint) {
+          setAutoSaveLabel("已自动保存");
+        }
       })
       .catch(() => {
         setAutoSaveLabel("已存本地");
@@ -402,9 +621,13 @@ export function CanvasEditor() {
   }, []);
 
   // Auto-save to localStorage + 本地服务端磁盘（初始化恢复完成后才允许写入，防止空模板覆盖用户项目）
+  // 提示只在内容性改动时翻动：视频生成轮询每 3.5 秒更新节点 progress/status，
+  // 这些易变字段不改变内容指纹，静默保存（照常落盘）而不闪“保存中...”。
   useEffect(() => {
     if (!hydratedRef.current) return;
-    setAutoSaveLabel("保存中...");
+    if (stableProjectFingerprint(project) !== lastSavedFingerprintRef.current) {
+      setAutoSaveLabel("保存中...");
+    }
     const id = window.setTimeout(() => {
       flushSaveProject(project, false);
     }, 550);
@@ -566,6 +789,8 @@ export function CanvasEditor() {
         };
       });
       setSelectedIds([newNode.id]);
+      // 新建的单节点：直接展开指令框，保持「加节点即写提示词」的顺手体验
+      setExpandedOmnibarNodeId(newNode.id);
       return newNode;
     },
     [pushHistory]
@@ -648,9 +873,242 @@ export function CanvasEditor() {
     showToast("已将选中节点归类为分组画框");
   }, [selectedIds, addNodeAt, showToast]);
 
-  // Multi-node alignment & horizontal distribution
+  // 跨画布/跨项目深拷贝复制与粘贴（保留内部连线，同步写入 localStorage）
+  const copyNodesToClipboard = useCallback(
+    (ids: string[]) => {
+      const ns = projectRef.current.nodes.filter((n) => ids.includes(n.id));
+      if (ns.length === 0) return;
+      const idSet = new Set(ids);
+      const es = projectRef.current.edges.filter(
+        (edge) => idSet.has(edge.sourceId) && idSet.has(edge.targetId)
+      );
+      const snapshot = {
+        nodes: JSON.parse(JSON.stringify(ns)) as CanvasNode[],
+        edges: JSON.parse(JSON.stringify(es)) as CanvasEdge[],
+      };
+      clipboardRef.current = snapshot;
+      try {
+        window.localStorage.setItem(CLIPBOARD_STORAGE_KEY, JSON.stringify(snapshot));
+      } catch {
+        // ignore storage quota
+      }
+      showToast(`已复制 ${ns.length} 个节点${es.length > 0 ? `及 ${es.length} 条连线` : ""}（支持跨画布粘贴）`);
+    },
+    [showToast]
+  );
+
+  const pasteFromClipboard = useCallback(() => {
+    let payload = clipboardRef.current;
+    if (!payload || payload.nodes.length === 0) {
+      try {
+        const raw = window.localStorage.getItem(CLIPBOARD_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed?.nodes) && parsed.nodes.length > 0) {
+            payload = parsed;
+            clipboardRef.current = parsed;
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }
+    if (!payload || payload.nodes.length === 0) return false;
+
+    pushHistory(projectRef.current);
+    const idMap = new Map<string, string>();
+    const existingIds = new Set(projectRef.current.nodes.map((n) => n.id));
+    const sameProject = payload.nodes.some((n) => existingIds.has(n.id));
+
+    let offsetX = 56;
+    let offsetY = 56;
+    if (!sameProject && viewportRef.current) {
+      const rect = viewportRef.current.getBoundingClientRect();
+      const centerW = screenToWorld(rect.left + rect.width * 0.5, rect.top + rect.height * 0.48);
+      const minX = Math.min(...payload.nodes.map((n) => n.x));
+      const minY = Math.min(...payload.nodes.map((n) => n.y));
+      offsetX = Math.round(centerW.x - minX - 180);
+      offsetY = Math.round(centerW.y - minY - 120);
+    }
+
+    const copies: CanvasNode[] = payload.nodes.map((n) => {
+      const copyId = nextId(n.kind);
+      idMap.set(n.id, copyId);
+      return {
+        ...JSON.parse(JSON.stringify(n)),
+        id: copyId,
+        title: sameProject ? `${n.title} 副本` : n.title,
+        x: Math.round(n.x + offsetX),
+        y: Math.round(n.y + offsetY),
+        status: n.status === "running" ? ("idle" as const) : n.status,
+        progress: undefined,
+        data: {
+          ...n.data,
+          cacheFingerprint: undefined,
+          lastError: undefined,
+        },
+      };
+    });
+
+    const copiedEdges: CanvasEdge[] = (payload.edges || [])
+      .filter((e) => idMap.has(e.sourceId) && idMap.has(e.targetId))
+      .map((e) => ({
+        ...e,
+        id: nextId("edge"),
+        sourceId: idMap.get(e.sourceId)!,
+        targetId: idMap.get(e.targetId)!,
+      }));
+
+    setProject((cur) => ({
+      ...cur,
+      nodes: [...cur.nodes, ...copies],
+      edges: [...cur.edges, ...copiedEdges],
+    }));
+    setSelectedIds(copies.map((c) => c.id));
+    showToast(`已粘贴 ${copies.length} 个节点${copiedEdges.length > 0 ? `与 ${copiedEdges.length} 条连线` : ""}`);
+    return true;
+  }, [pushHistory, screenToWorld, showToast]);
+
+  // 飞越并聚焦选中单个节点（供上游组合弹窗 / 搜索 / 大纲共用）
+  const focusNodeById = useCallback((nodeId: string) => {
+    const target = projectRef.current.nodes.find((n) => n.id === nodeId);
+    const rect = viewportRef.current?.getBoundingClientRect();
+    if (!target || !rect) return;
+    setSelectedIds([nodeId]);
+    const nextZoom = Math.max(projectRef.current.viewport.zoom, 0.85);
+    setProject((cur) => ({
+      ...cur,
+      viewport: {
+        zoom: nextZoom,
+        x: rect.width / 2 - (target.x + target.width / 2) * nextZoom,
+        y: rect.height / 2 - (target.y + target.height / 2) * nextZoom,
+      },
+    }));
+  }, []);
+
+  // Shift+2：聚焦当前选中节点集合
+  const handleZoomToSelection = useCallback(() => {
+    const rect = viewportRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const picked = projectRef.current.nodes.filter((n) => selectedIds.includes(n.id));
+    if (picked.length === 0) return;
+    const minX = Math.min(...picked.map((n) => n.x));
+    const minY = Math.min(...picked.map((n) => n.y));
+    const maxX = Math.max(...picked.map((n) => n.x + n.width));
+    const maxY = Math.max(...picked.map((n) => n.y + n.height));
+    const pad = 96;
+    const contentW = Math.max(280, maxX - minX);
+    const contentH = Math.max(240, maxY - minY);
+    const zoom = Math.min(
+      1.2,
+      Math.max(0.35, Math.min((rect.width - pad * 2) / contentW, (rect.height - pad * 2) / contentH))
+    );
+    setProject((cur) => ({
+      ...cur,
+      viewport: {
+        zoom,
+        x: (rect.width - contentW * zoom) / 2 - minX * zoom,
+        y: (rect.height - contentH * zoom) / 2 - minY * zoom,
+      },
+    }));
+  }, [selectedIds]);
+
+  // MOMO 风格二次确认清空画布（支持 Cmd+Z 撤销恢复）
+  const handleClearCanvas = useCallback(() => {
+    if (!clearConfirmArmed) {
+      setClearConfirmArmed(true);
+      if (clearConfirmTimerRef.current) window.clearTimeout(clearConfirmTimerRef.current);
+      clearConfirmTimerRef.current = window.setTimeout(() => setClearConfirmArmed(false), 2600);
+      showToast("再点击一次「清空」确认清空整个画布（Cmd+Z 可撤销）");
+      return;
+    }
+    if (clearConfirmTimerRef.current) window.clearTimeout(clearConfirmTimerRef.current);
+    setClearConfirmArmed(false);
+    pushHistory(projectRef.current);
+    setProject((cur) => ({ ...cur, nodes: [], edges: [] }));
+    setSelectedIds([]);
+    setSelectedEdgeId(null);
+    showToast("画布已清空（按 Cmd/Ctrl+Z 可恢复）");
+  }, [clearConfirmArmed, pushHistory, showToast]);
+
+  // 拖入或粘贴本地图片/视频/音频文件直接创建画布节点
+  const handleImportLocalFiles = useCallback(
+    async (files: File[], worldX: number, worldY: number) => {
+      const supported = files.filter(
+        (f) => f.type.startsWith("image/") || f.type.startsWith("video/") || f.type.startsWith("audio/")
+      );
+      if (supported.length === 0) return;
+
+      let createdCount = 0;
+      for (let idx = 0; idx < Math.min(supported.length, 8); idx++) {
+        const file = supported[idx];
+        const px = worldX + idx * 48;
+        const py = worldY + idx * 48;
+        const baseTitle = file.name.replace(/\.[^.]+$/, "").slice(0, 26) || "本地素材";
+
+        try {
+          let url = "";
+          try {
+            const uploaded = await apiClient.uploadMediaFile(file);
+            url = uploaded.url;
+          } catch {
+            if (file.type.startsWith("image/")) {
+              url = await new Promise<string>((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+                reader.readAsDataURL(file);
+              });
+            }
+          }
+          if (!url) continue;
+
+          if (file.type.startsWith("image/")) {
+            addNodeAt("image", px, py, {
+              title: baseTitle,
+              status: "done",
+              data: {
+                uploadedUrl: url,
+                generatedImages: [url],
+                activeImageIndex: 0,
+                imageMode: "图生图",
+              },
+            });
+            createdCount += 1;
+          } else if (file.type.startsWith("video/")) {
+            addNodeAt("video", px, py, {
+              title: baseTitle,
+              status: "done",
+              data: {
+                generatedVideoUrl: url,
+                usedRealApi: true,
+              },
+            });
+            createdCount += 1;
+          } else if (file.type.startsWith("audio/")) {
+            addNodeAt("audio", px, py, {
+              title: baseTitle,
+              status: "done",
+              data: {
+                generatedAudioUrl: url,
+                usedRealApi: true,
+              },
+            });
+            createdCount += 1;
+          }
+        } catch {
+          // skip failed file
+        }
+      }
+      if (createdCount > 0) {
+        showToast(`已导入 ${createdCount} 个本地媒体节点到画布`);
+      }
+    },
+    [addNodeAt, showToast]
+  );
+
+  // Multi-node alignment & horizontal/vertical distribution
   const alignSelectedNodes = useCallback(
-    (mode: "left" | "top" | "distributeX") => {
+    (mode: "left" | "centerX" | "top" | "centerY" | "distributeX" | "distributeY") => {
       const targets = projectRef.current.nodes.filter((n) => selectedIds.includes(n.id));
       if (targets.length < 2) return;
       pushHistory(projectRef.current);
@@ -660,11 +1118,29 @@ export function CanvasEditor() {
           ...cur,
           nodes: cur.nodes.map((n) => (selectedIds.includes(n.id) ? { ...n, x: minX } : n)),
         }));
+      } else if (mode === "centerX") {
+        const avgCx =
+          targets.reduce((sum, n) => sum + n.x + n.width / 2, 0) / targets.length;
+        setProject((cur) => ({
+          ...cur,
+          nodes: cur.nodes.map((n) =>
+            selectedIds.includes(n.id) ? { ...n, x: Math.round(avgCx - n.width / 2) } : n
+          ),
+        }));
       } else if (mode === "top") {
         const minY = Math.min(...targets.map((n) => n.y));
         setProject((cur) => ({
           ...cur,
           nodes: cur.nodes.map((n) => (selectedIds.includes(n.id) ? { ...n, y: minY } : n)),
+        }));
+      } else if (mode === "centerY") {
+        const avgCy =
+          targets.reduce((sum, n) => sum + n.y + n.height / 2, 0) / targets.length;
+        setProject((cur) => ({
+          ...cur,
+          nodes: cur.nodes.map((n) =>
+            selectedIds.includes(n.id) ? { ...n, y: Math.round(avgCy - n.height / 2) } : n
+          ),
         }));
       } else if (mode === "distributeX") {
         const sorted = [...targets].sort((a, b) => a.x - b.x);
@@ -679,6 +1155,21 @@ export function CanvasEditor() {
           ...cur,
           nodes: cur.nodes.map((n) =>
             posMap.has(n.id) ? { ...n, x: posMap.get(n.id)! } : n
+          ),
+        }));
+      } else if (mode === "distributeY") {
+        const sorted = [...targets].sort((a, b) => a.y - b.y);
+        const startY = sorted[0].y;
+        const posMap = new Map<string, number>();
+        let cursor = startY;
+        sorted.forEach((n) => {
+          posMap.set(n.id, cursor);
+          cursor += n.height + 52;
+        });
+        setProject((cur) => ({
+          ...cur,
+          nodes: cur.nodes.map((n) =>
+            posMap.has(n.id) ? { ...n, y: posMap.get(n.id)! } : n
           ),
         }));
       }
@@ -931,6 +1422,7 @@ export function CanvasEditor() {
                 providerId: node.data.providerId,
                 model: node.data.model,
                 aspectRatio: node.data.aspectRatio,
+                resolution: node.data.resolution,
                 count,
                 referenceImages: upstreamImages,
               },
@@ -977,6 +1469,7 @@ export function CanvasEditor() {
                 providerId: node.data.providerId,
                 model: node.data.model,
                 duration: node.data.duration || 5,
+                resolution: node.data.resolution,
                 aspectRatio: node.data.aspectRatio,
                 firstFrameUrl,
                 tailFrameUrl,
@@ -1135,7 +1628,9 @@ export function CanvasEditor() {
           const rawMsg = err instanceof Error ? err.message : "节点执行失败";
           const errMsg =
             rawMsg === "NO_PROVIDER_CONFIGURED"
-              ? "未配置模型 API Key，请点击右上角齿轮「设置」配置渠道"
+              ? node.kind === "audio"
+                ? "没有可用的音频（TTS）渠道：请到「设置 → 模型渠道」为已启用的渠道补一个音频模型，否则配音节点无法合成"
+                : "未配置模型 API Key，请点击右上角齿轮「设置」配置渠道"
               : rawMsg;
           updateNode(nodeId, { status: "error", progress: 0 });
           updateNodeData(nodeId, { lastError: errMsg });
@@ -1199,13 +1694,27 @@ export function CanvasEditor() {
     [appConfig?.maxConcurrency, isPipelineRunning, runSingleNode, showToast]
   );
 
-  // Auto-Layout DAG into neat left-to-right columns
+  // Auto-Layout DAG into neat left-to-right columns (and refit Frames around their enclosed nodes)
   const handleAutoLayout = useCallback(() => {
     pushHistory(projectRef.current);
     setProject((cur) => {
       const workNodes = cur.nodes.filter((n) => n.kind !== "frame" && n.kind !== "note");
       const frameNodes = cur.nodes.filter((n) => n.kind === "frame");
       const noteNodes = cur.nodes.filter((n) => n.kind === "note");
+
+      // 记录整理前每个分组画框包含的子节点，以便整理后自动重新包络适配
+      const frameChildren = new Map<string, string[]>();
+      frameNodes.forEach((f) => {
+        const inside = workNodes
+          .filter((n) => {
+            const cx = n.x + n.width / 2;
+            const cy = n.y + n.height / 2;
+            return cx >= f.x && cx <= f.x + f.width && cy >= f.y && cy <= f.y + f.height;
+          })
+          .map((n) => n.id);
+        frameChildren.set(f.id, inside);
+      });
+
       const depth = new Map<string, number>();
       workNodes.forEach((n) => depth.set(n.id, 0));
 
@@ -1224,32 +1733,56 @@ export function CanvasEditor() {
         columns.get(col)!.push(n);
       });
 
+      // 按「深度泳道 + 列内分栏」排布：原实现每层只排一竖列，节点一多就排成一条长龙，
+      // 缩放后端口全部叠成几个像素，反而没法连线。这里每层最多 4 个节点一栏，超出另起一栏。
+      const PER_LANE = 4;
+      const LANE_GAP = 56;
       const laidOut: CanvasNode[] = [];
       const sortedCols = [...columns.keys()].sort((a, b) => a - b);
-      let cursorX = 80;
+      let cursorX = 96;
       sortedCols.forEach((colIdx) => {
         const list = columns.get(colIdx)!;
-        let cursorY = 90;
-        let colMaxW = 320;
-        list.forEach((n) => {
-          laidOut.push({ ...n, x: cursorX, y: cursorY });
-          cursorY += n.height + 56;
-          colMaxW = Math.max(colMaxW, n.width);
-        });
-        cursorX += colMaxW + 96;
+        const laneWidth = Math.max(320, ...list.map((n) => n.width));
+        const laneCount = Math.ceil(list.length / PER_LANE);
+        for (let lane = 0; lane < laneCount; lane += 1) {
+          let cursorY = 110;
+          list.slice(lane * PER_LANE, (lane + 1) * PER_LANE).forEach((n) => {
+            laidOut.push({ ...n, x: cursorX + lane * (laneWidth + LANE_GAP), y: cursorY });
+            cursorY += n.height + 48;
+          });
+        }
+        cursorX += laneCount * laneWidth + (laneCount - 1) * LANE_GAP + 104;
+      });
+
+      const laidMap = new Map(laidOut.map((n) => [n.id, n]));
+      const refittedFrames = frameNodes.map((f) => {
+        const childIds = frameChildren.get(f.id) || [];
+        const children = childIds.map((id) => laidMap.get(id)).filter(Boolean) as CanvasNode[];
+        if (children.length === 0) return f;
+        const minX = Math.min(...children.map((n) => n.x)) - 34;
+        const minY = Math.min(...children.map((n) => n.y)) - 54;
+        const maxX = Math.max(...children.map((n) => n.x + n.width)) + 34;
+        const maxY = Math.max(...children.map((n) => n.y + n.height)) + 36;
+        return {
+          ...f,
+          x: Math.round(minX),
+          y: Math.round(minY),
+          width: Math.max(360, Math.round(maxX - minX)),
+          height: Math.max(260, Math.round(maxY - minY)),
+        };
       });
 
       // 将团队批注便签整齐排布在最右侧独立批注列，避免压盖任何工作流节点
-      let noteY = 90;
+      let noteY = 110;
       const laidOutNotes = noteNodes.map((n) => {
         const placed = { ...n, x: cursorX, y: noteY };
-        noteY += n.height + 40;
+        noteY += n.height + 44;
         return placed;
       });
 
-      return { ...cur, nodes: [...frameNodes, ...laidOut, ...laidOutNotes] };
+      return { ...cur, nodes: [...refittedFrames, ...laidOut, ...laidOutNotes] };
     });
-    showToast("已按拓扑链路自动整理画布布局");
+    showToast("已按拓扑链路整理画布并自动适配分组画框");
   }, [pushHistory, showToast]);
 
   // Fit all nodes cleanly into viewport
@@ -1327,13 +1860,17 @@ export function CanvasEditor() {
         title: "智能剪辑 · 分镜合集",
       });
 
-      shots.slice(0, 3).forEach((shot, i) => {
+      // 全量展开（原实现只取前 3 个镜头，导致长剧本后半段必须手工建节点）；上限 12 组防止一次铺爆画布
+      const expandableShots = shots.slice(0, 12);
+      expandableShots.forEach((shot, i) => {
         const rowY = startY + i * 390;
         const imgNode = createNode("image", startX, rowY, {
           title: `${shot.shotNo} · ${shot.shotSize}`,
           data: {
             prompt: shot.description,
             model: "Seedream 5.5",
+            aspectRatio: "16:9",
+            resolution: "720p",
           },
         });
         const vidNode = createNode("video", startX + 410, rowY, {
@@ -1343,7 +1880,9 @@ export function CanvasEditor() {
             model: "MAGI-2",
             cameraMove:
               (shot.cameraMove as CanvasNodeData["cameraMove"]) || "推镜 Dolly In",
-            duration: 5,
+            duration: (shot.duration === 5 || shot.duration === 15 ? shot.duration : 10) as CanvasNodeData["duration"],
+            aspectRatio: "16:9",
+            resolution: "720p",
           },
         });
         newNodes.push(imgNode, vidNode);
@@ -1381,7 +1920,172 @@ export function CanvasEditor() {
         nodes: [...cur.nodes, ...newNodes],
         edges: [...cur.edges, ...newEdges],
       }));
-      showToast(`已从剧本自动展开 ${Math.min(3, shots.length)} 组镜头并接入智能剪辑！`);
+      showToast(
+        `已从剧本自动展开 ${expandableShots.length} 组镜头并接入智能剪辑${
+          shots.length > expandableShots.length ? `（共 ${shots.length} 个，本次展开前 12 个）` : ""
+        }`
+      );
+      setExpandedOmnibarNodeId(null);
+    },
+    [pushHistory, showToast]
+  );
+
+  // 从剧本提取角色／场景／道具，一次性建资产节点并自动连到对应分镜的参考图端口
+  // 规则：每张卡按剧本里的标签自动提取；连线按「场景 > 角色 > 道具」优先级，单镜最多挂 5 个参考（模型吃不下更多）
+  const handleExtractAssets = useCallback(
+    (scriptNode: CanvasNode) => {
+      const text = scriptNode.data.synopsis || "";
+      const assets = parseScriptAssets(text, scriptNode.data.shots);
+      if (assets.length === 0) {
+        showToast(
+          "未从剧本中识别到资产：请使用【镜头N】+ [场景画面]/[人物]/[兵器／法宝] 的标签写法，或先点「拆解/导入分镜」"
+        );
+        return;
+      }
+
+      pushHistory(projectRef.current);
+      const existing = projectRef.current.nodes;
+      const bp = NODE_BLUEPRINTS.image;
+      const newNodes: CanvasNode[] = [];
+      const madeByKey = new Map<string, CanvasNode>();
+      const MAX_REFS_PER_SHOT = 5;
+
+      assets.forEach((asset, i) => {
+        const col = Math.floor(i / 4);
+        const row = i % 4;
+        const rawX = scriptNode.x - (bp.width + 60) * (col + 1);
+        const rawY = scriptNode.y + row * (bp.height + 30);
+        const pos = findNonOverlappingPos(rawX, rawY, bp.width, bp.height, [
+          ...existing,
+          ...newNodes,
+        ]);
+        const node = createNode("image", pos.x, pos.y, {
+          title: `${asset.type === "character" ? "角色" : asset.type === "scene" ? "场景" : "道具"} · ${asset.name}`,
+          data: {
+            prompt: asset.prompt,
+            imageMode: asset.type === "character" ? "角色三视图" : "文生图",
+            aspectRatio: "16:9",
+            resolution: "720p",
+            styleTag: "电影写实",
+          },
+        });
+        newNodes.push(node);
+        madeByKey.set(`${asset.type}|${asset.name}`, node);
+      });
+
+      // 按镜头聚合，按优先级截断
+      const byShot = new Map<string, CanvasNode[]>();
+      const weight = (t: string) => (t === "scene" ? 0 : t === "character" ? 1 : 2);
+      [...assets]
+        .sort((a, b) => weight(a.type) - weight(b.type) || b.shots.length - a.shots.length)
+        .forEach((asset) => {
+          const node = madeByKey.get(`${asset.type}|${asset.name}`);
+          if (!node) return;
+          asset.shots.forEach((shotNo) => {
+            const list = byShot.get(shotNo) || [];
+            if (list.length < MAX_REFS_PER_SHOT) list.push(node);
+            byShot.set(shotNo, list);
+          });
+        });
+
+      const imageNodesByShot = existing.filter(
+        (n) => n.kind === "image" && /^S\d/.test(n.title.trim())
+      );
+      const newEdges: CanvasEdge[] = [];
+      byShot.forEach((nodes, shotNo) => {
+        const target = imageNodesByShot.find((n) => n.title.trim().startsWith(shotNo));
+        if (!target) return;
+        nodes.forEach((node) => {
+          newEdges.push({
+            id: nextId("edge"),
+            sourceId: node.id,
+            sourcePortId: "out-image",
+            targetId: target.id,
+            targetPortId: "in-image",
+            type: "image",
+          });
+        });
+      });
+
+      setProject((cur) => ({
+        ...cur,
+        nodes: [...cur.nodes, ...newNodes],
+        edges: [...cur.edges, ...newEdges],
+      }));
+      showToast(
+        `已从剧本提取 ${assets.length} 个资产（角色 ${
+          assets.filter((a) => a.type === "character").length
+        } / 场景 ${assets.filter((a) => a.type === "scene").length} / 道具 ${
+          assets.filter((a) => a.type === "prop").length
+        }），自动连入 ${newEdges.length} 条参考图连线（单镜上限 ${MAX_REFS_PER_SHOT} 个）`
+      );
+      // 批量建卡不保留指令框，避免遮挡刚排好的资产区
+      setExpandedOmnibarNodeId(null);
+    },
+    [pushHistory, showToast]
+  );
+
+  // 从剧本台词自动拆配音轨：按说话人聚合，一人一条 audio 节点并接进智能剪辑
+  const handleExtractVoice = useCallback(
+    (scriptNode: CanvasNode) => {
+      const text = scriptNode.data.synopsis || "";
+      const tracks = parseScriptDialogue(text);
+      if (tracks.length === 0) {
+        showToast("未从剧本中识别到台词：需要【镜头N】块里带「台词：角色（情绪）：内容」的行");
+        return;
+      }
+
+      pushHistory(projectRef.current);
+      const existing = projectRef.current.nodes;
+      const bp = NODE_BLUEPRINTS.audio;
+      const newNodes: CanvasNode[] = [];
+
+      // 排在剧本节点下方、每行 4 条，避免像原来那样一路向左排到画布外
+      tracks.forEach((track, i) => {
+        const col = i % 4;
+        const row = Math.floor(i / 4);
+        const rawX = scriptNode.x + col * (bp.width + 40);
+        const rawY = scriptNode.y + scriptNode.height + 60 + row * (bp.height + 40);
+        const pos = findNonOverlappingPos(rawX, rawY, bp.width, bp.height, [...existing, ...newNodes]);
+        newNodes.push(
+          createNode("audio", pos.x, pos.y, {
+            title: `配音 · ${track.speaker}`,
+            data: {
+              audioMode: "AI 配音",
+              voicePreset: track.voicePreset,
+              audioText: track.text,
+            },
+          })
+        );
+      });
+
+      // 接到成片节点（智能剪辑）的音频输入
+      const editNode = existing.find((n) => n.kind === "smartEdit");
+      const newEdges: CanvasEdge[] = [];
+      if (editNode) {
+        newNodes.forEach((node) => {
+          newEdges.push({
+            id: nextId("edge"),
+            sourceId: node.id,
+            sourcePortId: "out-audio",
+            targetId: editNode.id,
+            targetPortId: "in-audio",
+            type: "audio",
+          });
+        });
+      }
+
+      setProject((cur) => ({
+        ...cur,
+        nodes: [...cur.nodes, ...newNodes],
+        edges: [...cur.edges, ...newEdges],
+      }));
+      showToast(
+        `已从剧本拆出 ${tracks.length} 条配音轨（${tracks.map((t) => t.speaker).join("、")}）${
+          editNode ? `，已接入「${editNode.title}」` : "，未找到智能剪辑节点，请手动连线"
+        }`
+      );
+      setExpandedOmnibarNodeId(null);
     },
     [pushHistory, showToast]
   );
@@ -1502,7 +2206,31 @@ export function CanvasEditor() {
     [pushHistory, showToast, updateNodeData]
   );
 
-  // 仿 LibTV 节点上方悬浮快捷加工工具栏动作处理（FFmpeg 真实分离音视频 / 逐帧拉片 / 去字幕 + 派生节点）
+  // 查找某图像节点可用于前后对比的来源图（优先上游参考图，其次历史版本上一张）
+  const getCompareSourceForNode = useCallback((node: CanvasNode): { url: string; label: string } | null => {
+    const curImg =
+      node.data.generatedImages?.[node.data.activeImageIndex || 0] ||
+      node.data.uploadedUrl;
+    const incoming = projectRef.current.edges.filter((e) => e.targetId === node.id);
+    for (const e of incoming) {
+      const up = projectRef.current.nodes.find((n) => n.id === e.sourceId);
+      const upImg =
+        up?.data.generatedImages?.[up.data.activeImageIndex || 0] ||
+        up?.data.snapshotUrl ||
+        up?.data.uploadedUrl;
+      if (upImg && upImg !== curImg) {
+        return { url: upImg, label: `上游：${up?.title || "原图"}` };
+      }
+    }
+    const hist = (node.data.history || []).filter((h) => h.kind === "image" && h.url !== curImg);
+    if (hist.length > 0) {
+      const prev = hist[hist.length - 1];
+      return { url: prev.url, label: `历史版本 · ${prev.model || "上一版"}` };
+    }
+    return null;
+  }, []);
+
+  // 仿 LibTV 节点上方悬浮快捷加工工具栏动作处理（FFmpeg 真实分离音视频 / 逐帧拉片 / 去字幕 + 派生节点 + 对比原图）
   const handleFloatingAction = useCallback(
     async (action: FloatingActionType, node: CanvasNode) => {
       const videoUrl = node.data.generatedVideoUrl;
@@ -1510,8 +2238,55 @@ export function CanvasEditor() {
         node.data.generatedImages?.[node.data.activeImageIndex || 0] ||
         node.data.uploadedUrl;
 
-      if (action === "fullscreen" && imgUrl) {
-        setLightbox({ url: imgUrl, title: node.title });
+      if ((action === "fullscreen" || action === "compare") && imgUrl) {
+        const cmp = getCompareSourceForNode(node);
+        setLightbox({
+          url: imgUrl,
+          title: node.title,
+          compareUrl: cmp?.url,
+          compareLabel: cmp?.label,
+          initialCompare: action === "compare",
+        });
+        return;
+      }
+      if (action === "textPolish") {
+        runSingleNode(node.id, { force: true });
+        return;
+      }
+      if (action === "textToVideo" || action === "textToAudio") {
+        const target = action === "textToVideo" ? "video" : "audio";
+        pushHistory(projectRef.current);
+        const pos = findNonOverlappingPos(
+          node.x + node.width + 90,
+          node.y,
+          340,
+          340,
+          projectRef.current.nodes
+        );
+        const nextNode = createNode(target, pos.x, pos.y, {
+          title: target === "video" ? "文生视频镜头" : "文字生音乐 · BGM",
+          data:
+            target === "video"
+              ? { prompt: node.data.prompt || "", videoMode: "文生视频" }
+              : { audioText: node.data.prompt || "", audioMode: "背景音乐" },
+        });
+        setProject((cur) => ({
+          ...cur,
+          nodes: [...cur.nodes, nextNode],
+          edges: [
+            ...cur.edges,
+            {
+              id: nextId("e"),
+              sourceId: node.id,
+              sourcePortId: "out-text",
+              targetId: nextNode.id,
+              targetPortId: "in-text",
+              type: "text",
+            },
+          ],
+        }));
+        setSelectedIds([nextNode.id]);
+        showToast(`已从文本节点派生「${nextNode.title}」`);
         return;
       }
       if (action === "saveAsset") {
@@ -2127,7 +2902,7 @@ export function CanvasEditor() {
     [showToast]
   );
 
-  // Keyboard shortcuts
+  // Keyboard shortcuts (LibTV + MOMO-Canvas unified keyboard workflow)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Control" || e.key === "Meta") {
@@ -2146,7 +2921,7 @@ export function CanvasEditor() {
         return;
       }
 
-      // 拦截浏览器整页缩放快捷键 Ctrl/Cmd + (+ / - / 0)，改为缩放画布
+      // 全局快捷键：画布缩放、Ctrl+F 搜索节点、Ctrl+K Spotlight
       if (e.metaKey || e.ctrlKey) {
         if (e.key === "=" || e.key === "+") {
           e.preventDefault();
@@ -2172,11 +2947,22 @@ export function CanvasEditor() {
           }));
           return;
         }
-        // 方案 A4：Ctrl+F 打开画布节点搜索跳转
         if (e.key.toLowerCase() === "f") {
           e.preventDefault();
+          setSpotlightOpen(false);
+          setSlashMenuOpen(false);
           setNodeSearchOpen(true);
           setNodeSearchQuery("");
+          setNodeSearchIdx(0);
+          return;
+        }
+        if (e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          setNodeSearchOpen(false);
+          setSlashMenuOpen(false);
+          setSpotlightOpen((v) => !v);
+          setSpotlightQuery("");
+          setSpotlightIdx(0);
           return;
         }
       }
@@ -2185,36 +2971,71 @@ export function CanvasEditor() {
         setContextMenu(null);
         setQuickPalette(null);
         setConnecting(null);
+        setWireHoverNodeId(null);
+        setProximityTarget(null);
         setShortcutsOpen(false);
         setSettingsOpen(false);
         setLightbox(null);
         setNodeSearchOpen(false);
+        setSpotlightOpen(false);
+        setSlashMenuOpen(false);
+        setZoomMenuOpen(false);
+        setImmersiveMode(false);
+        setExpandedOmnibarNodeId(null);
         return;
       }
 
-      if (isInput) return;
+      // 画布级快捷键（「/」魔法菜单与 Cmd/Ctrl 组合键）在输入框聚焦时也要生效：
+      // 标题输入框聚焦时按「/」会把字符敲进标题、Cmd+A 会被输入框吞掉（见 06-slash-magic 验证），
+      // 其余按键（打字、退格、Tab、单字母）仍交由输入框处理。
+      const isCanvasShortcut =
+        e.key === "/" ||
+        ((e.metaKey || e.ctrlKey) &&
+          ["a", "z", "y", "d", "c", "v", "g"].includes(e.key.toLowerCase()));
+      if (isInput && !isCanvasShortcut) return;
 
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+      if (e.key === "Tab") {
+        e.preventDefault();
+        setImmersiveMode((v) => !v);
+        return;
+      }
+
+      if (e.key === "/") {
+        e.preventDefault();
+        if (selectedIds.length === 1) {
+          setSlashMenuOpen(true);
+          setSlashQuery("");
+          setSlashIdx(0);
+        } else {
+          setSpotlightOpen(true);
+          setSpotlightQuery("");
+          setSpotlightIdx(0);
+        }
+        return;
+      }
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        setSelectedIds(projectRef.current.nodes.map((n) => n.id));
+        showToast(`已全选 ${projectRef.current.nodes.length} 个节点`);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         if (e.shiftKey) handleRedo();
         else handleUndo();
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        handleRedo();
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "d") {
         e.preventDefault();
         duplicateNodes(selectedIds);
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "c") {
-        const ns = projectRef.current.nodes.filter((n) => selectedIds.includes(n.id));
-        const idSet = new Set(selectedIds);
-        const es = projectRef.current.edges.filter(
-          (edge) => idSet.has(edge.sourceId) && idSet.has(edge.targetId)
-        );
-        if (ns.length > 0) {
-          clipboardRef.current = { nodes: ns, edges: es };
-          showToast(`已复制 ${ns.length} 个节点`);
+        if (selectedIds.length > 0) {
+          copyNodesToClipboard(selectedIds);
         }
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "v") {
-        if (clipboardRef.current && clipboardRef.current.nodes.length > 0) {
+        // 若本地节点剪贴板有内容则优先粘贴节点（否则交由全局 paste 事件检查图片剪贴板）
+        if (pasteFromClipboard()) {
           e.preventDefault();
-          duplicateNodes(clipboardRef.current.nodes.map((n) => n.id));
         }
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "g") {
         e.preventDefault();
@@ -2230,16 +3051,35 @@ export function CanvasEditor() {
         } else if (selectedIds.length > 0) {
           deleteNodes(selectedIds);
         }
+      } else if (e.shiftKey && (e.key === "@" || e.code === "Digit2")) {
+        e.preventDefault();
+        handleZoomToSelection();
+      } else if (e.key.toLowerCase() === "a" && selectedIds.length >= 2) {
+        e.preventDefault();
+        const picked = projectRef.current.nodes.filter((n) => selectedIds.includes(n.id));
+        const spanX = Math.max(...picked.map((n) => n.x)) - Math.min(...picked.map((n) => n.x));
+        const spanY = Math.max(...picked.map((n) => n.y)) - Math.min(...picked.map((n) => n.y));
+        alignSelectedNodes(spanX >= spanY ? "top" : "left");
+        showToast(spanX >= spanY ? "已快速顶对齐选中节点 (A)" : "已快速左对齐选中节点 (A)");
       } else if (e.key.toLowerCase() === "v") {
         setToolMode("select");
       } else if (e.key.toLowerCase() === "h") {
         setToolMode("pan");
       } else if (e.key.toLowerCase() === "f") {
         handleFitView();
-      } else if (e.key === "Escape") {
-        setContextMenu(null);
-        setQuickPalette(null);
-        setConnecting(null);
+      } else if (e.key === "1") {
+        // 数字键 1：循环缩放预设 50% -> 100% -> 适应画布（与底部缩放下拉一致）
+        e.preventDefault();
+        const z = projectRef.current.viewport.zoom;
+        if (Math.abs(z - 0.5) < 0.04) {
+          setProject((cur) => ({ ...cur, viewport: { ...cur.viewport, zoom: 1 } }));
+          showToast("缩放 100%");
+        } else if (Math.abs(z - 1) < 0.04) {
+          handleFitView();
+        } else {
+          setProject((cur) => ({ ...cur, viewport: { ...cur.viewport, zoom: 0.5 } }));
+          showToast("缩放 50%");
+        }
       }
     };
 
@@ -2252,13 +3092,41 @@ export function CanvasEditor() {
       ctrlPressedRef.current = false;
     };
 
+    const onGlobalPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isInput =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+      if (isInput) return;
+
+      const items = Array.from(e.clipboardData?.items || []);
+      const mediaFiles = items
+        .filter((it) => it.kind === "file" && it.type.startsWith("image/"))
+        .map((it) => it.getAsFile())
+        .filter((f): f is File => Boolean(f));
+      if (mediaFiles.length > 0) {
+        e.preventDefault();
+        const rect = viewportRef.current?.getBoundingClientRect();
+        const w = screenToWorld(
+          rect ? rect.left + rect.width * 0.5 : 500,
+          rect ? rect.top + rect.height * 0.45 : 300
+        );
+        void handleImportLocalFiles(mediaFiles, w.x - 165, w.y - 160);
+      }
+    };
+
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", onBlur);
+    window.addEventListener("paste", onGlobalPaste);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
+      window.removeEventListener("paste", onGlobalPaste);
     };
   }, [
     selectedIds,
@@ -2266,9 +3134,15 @@ export function CanvasEditor() {
     handleUndo,
     handleRedo,
     duplicateNodes,
+    copyNodesToClipboard,
+    pasteFromClipboard,
     deleteNodes,
     groupSelectionIntoFrame,
+    alignSelectedNodes,
     handleFitView,
+    handleZoomToSelection,
+    handleImportLocalFiles,
+    screenToWorld,
     pushHistory,
     showToast,
   ]);
@@ -2314,9 +3188,12 @@ export function CanvasEditor() {
       if (!insideViewport) return;
 
       // 若鼠标位于节点内部可滚动文本框/列表上，保留其自身滚动
-      const target = e.target as HTMLElement | null;
-      if (target) {
-        const scrollable = target.closest("textarea, [data-scrollable], .overflow-y-auto");
+      // 注意：event.target 可能是 window/document/文本节点等非 Element，直接调 closest 会抛错并让整段平移静默失效
+      const target = e.target as EventTarget | null;
+      if (target && typeof (target as Element).closest === "function") {
+        const scrollable = (target as Element).closest(
+          "textarea, [data-scrollable], .overflow-y-auto"
+        );
         if (scrollable && scrollable !== vp) {
           const el = scrollable as HTMLElement;
           if (el.scrollHeight > el.clientHeight + 2) {
@@ -2326,14 +3203,17 @@ export function CanvasEditor() {
       }
 
       e.preventDefault();
-      const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
-      const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
+      const rawDx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
+      const rawDy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
+      // 触控板细粒度滚动做限幅，避免一划把画布甩到几十万像素外
+      const dx = Math.max(-160, Math.min(160, rawDx));
+      const dy = Math.max(-160, Math.min(160, rawDy));
       setProject((cur) => ({
         ...cur,
         viewport: {
           ...cur.viewport,
-          x: cur.viewport.x - dx,
-          y: cur.viewport.y - dy,
+          x: Math.max(-1_000_000, Math.min(1_000_000, cur.viewport.x - dx)),
+          y: Math.max(-1_000_000, Math.min(1_000_000, cur.viewport.y - dy)),
         },
       }));
     };
@@ -2348,7 +3228,8 @@ export function CanvasEditor() {
     setContextMenu(null);
     setQuickPalette(null);
     setSelectedEdgeId(null);
-    setDismissedOmnibarNodeId(null);
+    setZoomMenuOpen(false);
+    setExpandedOmnibarNodeId(null);
 
     const isPanning = toolMode === "pan" || spacePressed || e.button === 1;
     if (isPanning) {
@@ -2356,6 +3237,7 @@ export function CanvasEditor() {
       const startX = e.clientX;
       const startY = e.clientY;
       const origVp = { ...projectRef.current.viewport };
+      setIsInteractingCanvas(true);
 
       const onMove = (ev: PointerEvent) => {
         setProject((cur) => ({
@@ -2368,6 +3250,7 @@ export function CanvasEditor() {
         }));
       };
       const onUp = () => {
+        setIsInteractingCanvas(false);
         window.removeEventListener("pointermove", onMove);
         window.removeEventListener("pointerup", onUp);
       };
@@ -2380,6 +3263,7 @@ export function CanvasEditor() {
     setSelectedIds([]);
     const startWorld = screenToWorld(e.clientX, e.clientY);
     setMarquee({ x1: startWorld.x, y1: startWorld.y, x2: startWorld.x, y2: startWorld.y });
+    setIsInteractingCanvas(true);
 
     const onMove = (ev: PointerEvent) => {
       const curW = screenToWorld(ev.clientX, ev.clientY);
@@ -2402,6 +3286,7 @@ export function CanvasEditor() {
 
     const onUp = () => {
       setMarquee(null);
+      setIsInteractingCanvas(false);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
     };
@@ -2410,14 +3295,15 @@ export function CanvasEditor() {
     window.addEventListener("pointerup", onUp);
   };
 
-  // Dragging one or multiple nodes (with magnetic snap alignment & Frame child movement)
+  // Dragging one or multiple nodes (with magnetic snap alignment, MOMO proximity auto-connect & Frame child movement)
   const handleNodePointerDown = (e: React.PointerEvent, nodeId: string) => {
     if (e.button !== 0 || toolMode === "pan" || spacePressed) return;
     e.stopPropagation();
     setContextMenu(null);
     setQuickPalette(null);
     setSelectedEdgeId(null);
-    setDismissedOmnibarNodeId(null);
+    setZoomMenuOpen(false);
+    setExpandedOmnibarNodeId(null);
 
     const clickedNode = projectRef.current.nodes.find((n) => n.id === nodeId);
     if (!clickedNode) return;
@@ -2437,7 +3323,7 @@ export function CanvasEditor() {
 
     if (clickedNode.locked) return;
 
-    // 方案 A4：按住 Alt + 拖动节点时，原地快速复制并直接拖拽新副本
+    // 按住 Alt + 拖动节点时，原地快速复制并直接拖拽新副本
     let activePrimaryId = nodeId;
     if (e.altKey && clickedNode.kind !== "frame") {
       pushHistory(projectRef.current);
@@ -2506,6 +3392,7 @@ export function CanvasEditor() {
     });
 
     let moved = false;
+    let latestProximity: ProximityCandidate | null = null;
 
     const onMove = (ev: PointerEvent) => {
       const zoom = projectRef.current.viewport.zoom;
@@ -2514,6 +3401,7 @@ export function CanvasEditor() {
 
       if (!moved && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
         moved = true;
+        setIsInteractingCanvas(true);
         pushHistory(projectRef.current);
       }
 
@@ -2539,6 +3427,22 @@ export function CanvasEditor() {
       }
       setSnapGuides({ x: snapX, y: snapY });
 
+      // MOMO 风格贴近自动连线检测（单节点拖动时实时预告）
+      if (moved && origPrimary && dragIds.length === 1) {
+        const activeNode = projectRef.current.nodes.find((n) => n.id === activePrimaryId);
+        if (activeNode) {
+          const prox = findProximityCandidate(
+            activeNode,
+            Math.round(origPrimary.x + dx),
+            Math.round(origPrimary.y + dy),
+            projectRef.current.nodes,
+            projectRef.current.edges
+          );
+          latestProximity = prox;
+          setProximityTarget(prox);
+        }
+      }
+
       setProject((cur) => ({
         ...cur,
         nodes: cur.nodes.map((n) => {
@@ -2551,6 +3455,36 @@ export function CanvasEditor() {
 
     const onUp = () => {
       setSnapGuides({});
+      setIsInteractingCanvas(false);
+      setProximityTarget(null);
+      if (latestProximity) {
+        const p = latestProximity;
+        setProject((cur) => {
+          const exists = cur.edges.some(
+            (edge) =>
+              edge.sourceId === p.sourceId &&
+              edge.sourcePortId === p.sourcePortId &&
+              edge.targetId === p.targetId &&
+              edge.targetPortId === p.targetPortId
+          );
+          if (exists || wouldCreateCycle(cur.edges, p.sourceId, p.targetId)) return cur;
+          return {
+            ...cur,
+            edges: [
+              ...cur.edges,
+              {
+                id: nextId("edge"),
+                sourceId: p.sourceId,
+                sourcePortId: p.sourcePortId,
+                targetId: p.targetId,
+                targetPortId: p.targetPortId,
+                type: p.type,
+              },
+            ],
+          };
+        });
+        showToast("贴近自动连线成功");
+      }
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
     };
@@ -2559,7 +3493,7 @@ export function CanvasEditor() {
     window.addEventListener("pointerup", onUp);
   };
 
-  // Dragging wire from a port
+  // Dragging wire from a port (MOMO-style strong snap to target node body + bidirectional empty-drop quick palette)
   const handlePortPointerDown = (
     e: React.PointerEvent,
     nodeId: string,
@@ -2577,29 +3511,98 @@ export function CanvasEditor() {
       cursorY: world.y,
     };
     setConnecting(initial);
+    setIsInteractingCanvas(true);
+
+    const resolveTargetNodeOnBody = (clientX: number, clientY: number) => {
+      const el = document.elementFromPoint(clientX, clientY) as HTMLElement | null;
+      const cardEl = el?.closest("[data-node-id]") as HTMLElement | null;
+      const hitId = cardEl?.getAttribute("data-node-id");
+      if (!hitId || hitId === nodeId) return null;
+      const hitNode = projectRef.current.nodes.find((n) => n.id === hitId);
+      const fromNode = projectRef.current.nodes.find((n) => n.id === nodeId);
+      if (!hitNode || !fromNode) return null;
+      const pair =
+        dir === "out"
+          ? findBestPortPair(fromNode, hitNode, projectRef.current.edges, port, undefined)
+          : findBestPortPair(hitNode, fromNode, projectRef.current.edges, undefined, port);
+      if (!pair) return null;
+      return {
+        hitNode,
+        sourceId: dir === "out" ? fromNode.id : hitNode.id,
+        sourcePortId: pair.sourcePort.id,
+        targetId: dir === "out" ? hitNode.id : fromNode.id,
+        targetPortId: pair.targetPort.id,
+        type: pair.type,
+      };
+    };
 
     const onMove = (ev: PointerEvent) => {
       const w = screenToWorld(ev.clientX, ev.clientY);
       setConnecting((c) => (c ? { ...c, cursorX: w.x, cursorY: w.y } : null));
+      const snap = resolveTargetNodeOnBody(ev.clientX, ev.clientY);
+      setWireHoverNodeId(snap ? snap.hitNode.id : null);
     };
 
     const onUp = (ev: PointerEvent) => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
-      // If dropped on empty space from an output port, open quick compatible node palette
-      const el = document.elementFromPoint(ev.clientX, ev.clientY);
+      setWireHoverNodeId(null);
+      setIsInteractingCanvas(false);
+
+      const el = document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null;
       const isOnPort = el?.getAttribute("aria-label")?.includes("端口");
-      if (!isOnPort && dir === "out") {
+
+      if (!isOnPort) {
+        // 1) MOMO 强吸附：松手落在任意兼容节点本体上即自动接匹配端口
+        const snap = resolveTargetNodeOnBody(ev.clientX, ev.clientY);
+        if (snap) {
+          pushHistory(projectRef.current);
+          setProject((cur) => ({
+            ...cur,
+            edges: [
+              ...cur.edges,
+              {
+                id: nextId("edge"),
+                sourceId: snap.sourceId,
+                sourcePortId: snap.sourcePortId,
+                targetId: snap.targetId,
+                targetPortId: snap.targetPortId,
+                type: snap.type,
+              },
+            ],
+          }));
+          showToast(`已自动吸附连线至「${snap.hitNode.title}」`);
+          setConnecting(null);
+          return;
+        }
+
+        // 2) 落在画布空白处：双向支持输出口（建下游）和输入口（建上游）快速节点面板
         const w = screenToWorld(ev.clientX, ev.clientY);
-        setQuickPalette({
-          screenX: ev.clientX,
-          screenY: ev.clientY,
-          worldX: w.x,
-          worldY: w.y,
-          filterType: port.type,
-          fromPort: { nodeId, portId: port.id, type: port.type },
-        });
-        setQuickSearch("");
+        if (dir === "out") {
+          setQuickPalette({
+            screenX: ev.clientX,
+            screenY: ev.clientY,
+            worldX: w.x,
+            worldY: w.y,
+            filterType: port.type,
+            direction: "downstream",
+            fromPort: { nodeId, portId: port.id, type: port.type },
+          });
+          setQuickSearch("");
+          setQuickPaletteIdx(0);
+        } else {
+          setQuickPalette({
+            screenX: ev.clientX,
+            screenY: ev.clientY,
+            worldX: w.x - 320,
+            worldY: w.y,
+            filterType: port.type,
+            direction: "upstream",
+            connectTo: { nodeId, portId: port.id, type: port.type },
+          });
+          setQuickSearch("");
+          setQuickPaletteIdx(0);
+        }
       }
       setConnecting(null);
     };
@@ -2615,6 +3618,8 @@ export function CanvasEditor() {
     dir: "out" | "in"
   ) => {
     e.stopPropagation();
+    setWireHoverNodeId(null);
+    setIsInteractingCanvas(false);
     if (!connecting || connecting.nodeId === targetNodeId || connecting.dir === dir) {
       setConnecting(null);
       return;
@@ -2627,11 +3632,14 @@ export function CanvasEditor() {
     const destPortId = connecting.dir === "out" ? targetPort.id : connecting.portId;
     const destType = connecting.dir === "out" ? targetPort.type : connecting.type;
 
-    const compatible =
-      sourceType === destType || (sourceType === "3d" && destType === "image");
-
-    if (!compatible) {
+    if (!isPortTypeCompatible(sourceType, destType)) {
       showToast("端口数据类型不匹配，请连接到相同颜色类型的端口");
+      setConnecting(null);
+      return;
+    }
+
+    if (wouldCreateCycle(projectRef.current.edges, sourceId, destId)) {
+      showToast("该连线会形成环形依赖，已自动拦截");
       setConnecting(null);
       return;
     }
@@ -2778,6 +3786,12 @@ export function CanvasEditor() {
         return <Scissors className={cls} style={{ color: "#38bdf8" }} />;
       case "asset":
         return <Layers className={cls} style={{ color: "#2dd4bf" }} />;
+      case "relight":
+        return <Sun className={cls} style={{ color: "#f59e0b" }} />;
+      case "multiAngle":
+        return <Compass className={cls} style={{ color: "#06b6d4" }} />;
+      case "comfy":
+        return <Cpu className={cls} style={{ color: "#10b981" }} />;
       case "frame":
         return <Frame className={cls} style={{ color: "#09caf5" }} />;
       case "note":
@@ -2785,17 +3799,119 @@ export function CanvasEditor() {
     }
   };
 
+  // Spotlight 全局搜索项（同时搜索 13 类节点 + 内置与自定义工作流模板，借鉴 MOMO Ctrl+K）
+  const spotlightItems = useMemo(() => {
+    const q = spotlightQuery.trim().toLowerCase();
+    const nodes = nodeKindList
+      .filter(
+        (bp) =>
+          !q ||
+          bp.title.toLowerCase().includes(q) ||
+          bp.description.toLowerCase().includes(q) ||
+          bp.kind.toLowerCase().includes(q) ||
+          bp.category.toLowerCase().includes(q)
+      )
+      .map((bp) => ({
+        id: `spot-node-${bp.kind}`,
+        type: "node" as const,
+        title: bp.title,
+        subtitle: bp.description,
+        badge: bp.category,
+        kind: bp.kind,
+      }));
+
+    const customTpls = customWorkflows
+      .filter((wf) => !q || wf.name.toLowerCase().includes(q) || wf.description.toLowerCase().includes(q) || "模板".includes(q))
+      .map((wf) => ({
+        id: `spot-cwf-${wf.id}`,
+        type: "customTpl" as const,
+        title: wf.name,
+        subtitle: wf.description,
+        badge: "自定义模板",
+        workflow: wf,
+      }));
+
+    const builtinTpls = WORKFLOW_TEMPLATES.filter(
+      (t) =>
+        !q ||
+        t.name.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        t.tag.toLowerCase().includes(q) ||
+        "模板".includes(q)
+    ).map((t) => ({
+      id: `spot-tpl-${t.key}`,
+      type: "builtinTpl" as const,
+      title: t.name,
+      subtitle: t.description,
+      badge: t.tag,
+      template: t,
+    }));
+
+    return q ? [...customTpls, ...builtinTpls, ...nodes] : [...nodes, ...customTpls, ...builtinTpls];
+  }, [spotlightQuery, nodeKindList, customWorkflows]);
+
+  // LibTV 特色斜杠命令（选中节点按 `/` 呼出快捷魔法动作）
+  const slashMagicActions = useMemo(() => {
+    if (!primarySelectedNode) return [];
+    const list: Array<{ id: string; label: string; desc: string; action: FloatingActionType }> =
+      primarySelectedNode.kind === "video"
+        ? [
+            { id: "mocap", label: "深度动作捕捉", desc: "基于视频动作轨迹派生驱动节点", action: "mocap" },
+            { id: "upscale", label: "4K 高清重制", desc: "派生超清视频重制节点", action: "upscale" },
+            { id: "reshoot", label: "片段重拍", desc: "沿用首帧优化表演与电影运镜", action: "reshoot" },
+            { id: "lastFrame", label: "末帧续接", desc: "抽取末帧并创建下一镜头续接视频", action: "lastFrame" },
+            { id: "extractFrames", label: "逐帧拉片", desc: "FFmpeg 均匀提取关键分镜帧", action: "extractFrames" },
+            { id: "splitAV", label: "分离音视频", desc: "拆分为纯画面视频与独立音轨节点", action: "splitAV" },
+            { id: "removeSubtitle", label: "去除字幕", desc: "FFmpeg 裁除视频底部字幕", action: "removeSubtitle" },
+          ]
+        : primarySelectedNode.kind === "text"
+        ? [
+            { id: "textPolish", label: "AI 提示词润色", desc: "调用大模型扩写为电影级视觉描述", action: "textPolish" },
+            { id: "textToVideo", label: "派生文生视频", desc: "自动创建下游视频生成节点并连线", action: "textToVideo" },
+            { id: "textToAudio", label: "派生音频/配乐", desc: "自动创建下游配乐或配音节点并连线", action: "textToAudio" },
+          ]
+        : [
+            { id: "img2vid", label: "图生视频", desc: "以当前画面为首帧创建视频节点", action: "img2vid" },
+            { id: "relight", label: "电影打光精修", desc: "连接交互式布光方位与色温精修节点", action: "relight" },
+            { id: "multiAngle", label: "多角度机位", desc: "锁定角色一致性自由旋转水平/俯仰视角", action: "multiAngle" },
+            { id: "imgEdit", label: "元素编辑", desc: "派生图生图元素精修与局部调整节点", action: "imgEdit" },
+            { id: "imgUpscale", label: "4K 高清增强", desc: "提升纹理与细节锐度至 4K 质感", action: "imgUpscale" },
+            { id: "splitGrid", label: "4/9 宫格切分", desc: "将宫格分镜图拆分为多个独立图像节点", action: "splitGrid" },
+            { id: "panorama", label: "720° 全景扩展", desc: "将当前场景扩展为宽银幕全景画面", action: "panorama" },
+            { id: "saveAsset", label: "沉淀为角色资产", desc: "保存至左侧资产库供跨镜头复用", action: "saveAsset" },
+          ];
+    const q = slashQuery.trim().toLowerCase();
+    return q
+      ? list.filter((it) => it.label.toLowerCase().includes(q) || it.desc.toLowerCase().includes(q))
+      : list;
+  }, [primarySelectedNode, slashQuery]);
+
+  // Node search filtered list (for Ctrl+F keyboard nav)
+  const filteredSearchNodes = useMemo(() => {
+    const q = nodeSearchQuery.trim().toLowerCase();
+    return project.nodes.filter((n) => {
+      if (!q) return true;
+      return (
+        n.title.toLowerCase().includes(q) ||
+        (n.data.prompt || "").toLowerCase().includes(q) ||
+        (n.data.synopsis || "").toLowerCase().includes(q) ||
+        n.kind.toLowerCase().includes(q)
+      );
+    });
+  }, [project.nodes, nodeSearchQuery]);
+
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#101012] text-[#f7f7f7]">
-      {/* TOP CANVAS HEADER BAR */}
-      <header className="z-40 flex h-[60px] shrink-0 items-center justify-between gap-2 border-b border-white/[0.08] bg-[#141414] px-4 py-3">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#0d0e12] text-[#f7f7f7]">
+      {/* TOP CANVAS HEADER BAR (hidden in Tab immersive focus mode) */}
+      {!immersiveMode && (
+      <header className="z-40 flex h-[56px] shrink-0 items-center justify-between gap-2 border-b border-white/[0.08] bg-[#131418]/95 px-4 backdrop-blur-md">
         {/* Left: Brand + Editable Project Name + Save Status */}
         <div className="flex min-w-0 items-center gap-2">
           <div className="flex items-center gap-2">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#09caf5] to-[#147dff] text-[#04202f]">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#09caf5] to-[#147dff] text-[#04202f] shadow-[0_2px_10px_rgba(9,202,245,0.3)]">
               <Film className="size-4 stroke-[2.5]" />
             </span>
-            <span className="hidden text-[16px] font-bold italic tracking-tight text-[#f7f7f7] md:inline">
+            <span className="hidden text-[15px] font-bold italic tracking-tight text-[#f7f7f7] md:inline">
               StudioTV
             </span>
           </div>
@@ -2813,23 +3929,23 @@ export function CanvasEditor() {
               }
             }}
             aria-label="项目名称"
-            className="w-[150px] truncate rounded px-1.5 py-1 text-[15px] font-semibold text-[#f7f7f7] hover:bg-white/[0.06] focus:bg-white/10 focus:outline-none sm:w-[230px]"
+            className="w-[140px] truncate rounded-md px-2 py-1 text-[14px] font-semibold text-[#f7f7f7] transition-colors hover:bg-white/[0.06] focus:bg-white/10 focus:outline-none sm:w-[220px]"
           />
 
-          <span className="hidden shrink-0 whitespace-nowrap rounded bg-[#363636] px-2 py-[3px] text-[11px] text-[#a8a8a8] md:inline">
+          <span className="hidden shrink-0 whitespace-nowrap rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-[2px] text-[10.5px] text-white/55 md:inline">
             {autoSaveLabel}
           </span>
         </div>
 
-        {/* Center: Undo / Redo / Auto Layout / Group / Edge Style / Snap / Import-Export */}
-        <div className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-white/[0.08] bg-[#101014] p-1 lg:flex">
+        {/* Center: Undo / Redo / Auto Layout / Group / Edge Style / Snap / Clear / Import-Export */}
+        <div className="hidden shrink-0 items-center gap-0.5 whitespace-nowrap rounded-xl border border-white/[0.08] bg-[#0e0f13] p-1 lg:flex">
           <button
             type="button"
             disabled={past.length === 0}
             onClick={handleUndo}
             aria-label="撤销"
             title="撤销 (Cmd+Z)"
-            className="flex size-7 cursor-pointer items-center justify-center rounded-md text-white/80 hover:bg-white/10 disabled:opacity-30"
+            className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-white/80 hover:bg-white/10 disabled:opacity-30"
           >
             <Undo2 className="size-3.5" />
           </button>
@@ -2839,15 +3955,16 @@ export function CanvasEditor() {
             onClick={handleRedo}
             aria-label="重做"
             title="重做 (Cmd+Shift+Z)"
-            className="flex size-7 cursor-pointer items-center justify-center rounded-md text-white/80 hover:bg-white/10 disabled:opacity-30"
+            className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-white/80 hover:bg-white/10 disabled:opacity-30"
           >
             <Redo2 className="size-3.5" />
           </button>
-          <span className="mx-0.5 h-4 w-px bg-white/10" />
+          <span className="mx-1 h-4 w-px bg-white/10" />
           <button
             type="button"
             onClick={handleAutoLayout}
-            className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md px-2 text-[11px] text-white/85 hover:bg-white/10"
+            title="按拓扑顺序整理画布并重新适配分组画框"
+            className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2 text-[11px] text-white/85 hover:bg-white/10"
           >
             <LayoutGrid className="size-3.5 text-[#09caf5]" />
             <span>整理画布</span>
@@ -2855,16 +3972,17 @@ export function CanvasEditor() {
           <button
             type="button"
             onClick={groupSelectionIntoFrame}
-            className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md px-2 text-[11px] text-white/85 hover:bg-white/10"
+            title="将选中节点编组为分组画框 (Cmd+G)"
+            className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2 text-[11px] text-white/85 hover:bg-white/10"
           >
             <Frame className="size-3.5 text-[#09caf5]" />
-            <span>编组画框</span>
+            <span>编组</span>
           </button>
           <button
             type="button"
             onClick={() => setEdgeStyle((s) => (s === "bezier" ? "step" : "bezier"))}
             title="切换连线样式：贝塞尔曲线 / 直角折线"
-            className={`inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md px-2 text-[11px] hover:bg-white/10 ${
+            className={`inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2 text-[11px] hover:bg-white/10 ${
               edgeStyle === "step" ? "text-[#09caf5]" : "text-white/75"
             }`}
           >
@@ -2875,34 +3993,64 @@ export function CanvasEditor() {
             type="button"
             onClick={() => setSnapEnabled((v) => !v)}
             aria-label="磁吸对齐开关"
-            title="磁吸对齐辅助线开关"
-            className={`flex size-7 cursor-pointer items-center justify-center rounded-md hover:bg-white/10 ${
+            title={snapEnabled ? "已开启磁吸对齐辅助线" : "已关闭磁吸对齐"}
+            className={`flex size-7 cursor-pointer items-center justify-center rounded-lg hover:bg-white/10 ${
               snapEnabled ? "text-[#09caf5]" : "text-white/40"
             }`}
           >
             <Magnet className="size-3.5" />
           </button>
-          <span className="mx-0.5 h-4 w-px bg-white/10" />
+          <span className="mx-1 h-4 w-px bg-white/10" />
           <button
             type="button"
             onClick={handleExportJson}
             aria-label="导出工作流 JSON"
             title="导出工作流 JSON"
-            className="flex size-7 cursor-pointer items-center justify-center rounded-md text-white/75 hover:bg-white/10 hover:text-white"
+            className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-white/75 hover:bg-white/10 hover:text-white"
           >
             <Download className="size-3.5" />
           </button>
           <label
             title="导入工作流 JSON"
-            className="flex size-7 cursor-pointer items-center justify-center rounded-md text-white/75 hover:bg-white/10 hover:text-white"
+            className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-white/75 hover:bg-white/10 hover:text-white"
           >
             <Upload className="size-3.5" />
             <input aria-label="导入工作流 JSON" type="file" accept=".json" onChange={handleImportJson} className="hidden" />
           </label>
+          <span className="mx-1 h-4 w-px bg-white/10" />
+          <button
+            type="button"
+            onClick={handleClearCanvas}
+            aria-label={clearConfirmArmed ? "再点一次确认清空画布" : "清空画布"}
+            title={clearConfirmArmed ? "再点一次确认清空整个画布（Cmd+Z 可恢复）" : "清空画布（需点击两次确认，可撤销）"}
+            className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-2 text-[11px] transition-colors ${
+              clearConfirmArmed
+                ? "bg-red-500/25 font-semibold text-red-300 ring-1 ring-red-400/60"
+                : "text-white/50 hover:bg-red-500/15 hover:text-red-300"
+            }`}
+          >
+            <Trash2 className="size-3.5" />
+            {clearConfirmArmed && <span>确认清空?</span>}
+          </button>
         </div>
 
-        {/* Right: Agent Toggle + Workflow + Queue + Settings + Inspector + Run All */}
+        {/* Right: Spotlight + Agent Toggle + Workflow + Queue + Settings + Inspector + Run All */}
         <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setSpotlightOpen(true);
+              setSpotlightQuery("");
+              setSpotlightIdx(0);
+            }}
+            title="Spotlight 快速添加节点或工作流模板 (Cmd/Ctrl+K)"
+            className="hidden h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-[11px] text-white/65 transition-colors hover:border-[#09caf5]/45 hover:text-white 2xl:inline-flex"
+          >
+            <Search className="size-3 text-[#09caf5]" />
+            <span>快速命令</span>
+            <kbd className="rounded bg-white/10 px-1 py-0.5 font-mono text-[9.5px] text-white/60">⌘K</kbd>
+          </button>
+
           <button
             type="button"
             aria-label="打开 AI Agent 导演助手"
@@ -2914,7 +4062,7 @@ export function CanvasEditor() {
             className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-[12px] font-medium transition-colors ${
               agentOpen
                 ? "border-[#09caf5] bg-[#08b6dd26] text-[#04caf6]"
-                : "border-white/15 bg-white/[0.06] text-white hover:bg-white/10"
+                : "border-white/12 bg-white/[0.05] text-white hover:bg-white/10"
             }`}
           >
             <Bot className="size-3.5" />
@@ -2925,7 +4073,7 @@ export function CanvasEditor() {
             type="button"
             onClick={handleSaveSelectionAsWorkflow}
             title="将当前选中（或全部）节点封装为可复用工作流模板"
-            className="hidden h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/[0.05] px-2 text-[11px] text-white/80 hover:border-[#09caf5]/50 hover:text-white xl:inline-flex"
+            className="hidden h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 text-[11px] text-white/80 hover:border-[#09caf5]/50 hover:text-white xl:inline-flex"
           >
             <PackagePlus className="size-3.5 text-[#04caf6]" />
             <span>封装流程</span>
@@ -2942,7 +4090,7 @@ export function CanvasEditor() {
             className={`relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border ${
               taskDrawerOpen
                 ? "border-[#09caf5]/60 bg-[#08b6dd1f] text-[#04caf6]"
-                : "border-white/10 bg-white/[0.05] text-white/70 hover:text-white"
+                : "border-white/10 bg-white/[0.04] text-white/70 hover:text-white"
             }`}
           >
             <Activity className="size-3.5" />
@@ -2956,7 +4104,7 @@ export function CanvasEditor() {
             aria-label="模型渠道与引擎设置"
             onClick={() => setSettingsOpen(true)}
             title="配置模型 API Key / ComfyUI / FFmpeg / DAG 并发"
-            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] text-white/80 hover:border-[#09caf5]/60 hover:text-[#04caf6]"
+            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-white/80 hover:border-[#09caf5]/60 hover:text-[#04caf6]"
           >
             <Settings className="size-3.5" />
           </button>
@@ -2978,7 +4126,7 @@ export function CanvasEditor() {
             className={`hidden size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border lg:flex ${
               inspectorOpen && !agentOpen && !taskDrawerOpen
                 ? "border-[#09caf5]/60 bg-[#08b6dd1f] text-[#04caf6]"
-                : "border-white/10 bg-white/[0.05] text-white/70 hover:text-white"
+                : "border-white/10 bg-white/[0.04] text-white/70 hover:text-white"
             }`}
           >
             <SlidersHorizontal className="size-3.5" />
@@ -2997,7 +4145,7 @@ export function CanvasEditor() {
             <button
               type="button"
               onClick={() => runPipeline()}
-              className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#09caf5] px-2.5 text-[12px] font-semibold text-[#04202f] transition-colors hover:bg-[#5ddcff] sm:px-3"
+              className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-gradient-to-r from-[#09caf5] to-[#26b0ff] px-2.5 text-[12px] font-semibold text-[#04202f] shadow-[0_2px_12px_rgba(9,202,245,0.32)] transition-all hover:brightness-110 sm:px-3"
             >
               <Play className="size-3.5 fill-current" />
               <span className="sm:hidden">运行</span>
@@ -3006,13 +4154,15 @@ export function CanvasEditor() {
           )}
         </div>
       </header>
+      )}
 
       {/* BODY: Left Rail + Collapsible Left Drawer + Infinite Canvas + Right Inspector/Agent */}
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         {/* Left Slim Tool Rail */}
+        {!immersiveMode && (
         <nav
           aria-label="画布工具导航"
-          className="z-30 flex w-[52px] shrink-0 flex-col items-center justify-between border-r border-white/[0.08] bg-[#121212] py-3"
+          className="z-30 flex w-[52px] shrink-0 flex-col items-center justify-between border-r border-white/[0.08] bg-[#111216] py-3"
         >
           <div className="flex flex-col items-center gap-2">
             {(
@@ -3033,10 +4183,10 @@ export function CanvasEditor() {
                   aria-label={item.label}
                   title={item.label}
                   onClick={() => setLeftDrawer(active ? null : item.id)}
-                  className={`flex size-9 cursor-pointer items-center justify-center rounded-xl transition-colors ${
+                  className={`flex size-9 cursor-pointer items-center justify-center rounded-xl transition-all ${
                     active
-                      ? "bg-[#09caf5] text-[#04202f]"
-                      : "text-white/65 hover:bg-white/10 hover:text-white"
+                      ? "bg-[#09caf5] text-[#04202f] shadow-[0_2px_10px_rgba(9,202,245,0.35)]"
+                      : "text-white/60 hover:bg-white/10 hover:text-white"
                   }`}
                 >
                   <Icon className="size-4" />
@@ -3045,21 +4195,33 @@ export function CanvasEditor() {
             })}
           </div>
 
-          <button
-            type="button"
-            aria-label="画布快捷键指南"
-            title="画布快捷键指南"
-            onClick={() => setShortcutsOpen(true)}
-            className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-white/55 hover:bg-white/10 hover:text-white"
-          >
-            <HelpCircle className="size-4" />
-          </button>
+          <div className="flex flex-col items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="沉浸专注模式"
+              title="沉浸专注模式 (Tab)"
+              onClick={() => setImmersiveMode(true)}
+              className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-white/50 hover:bg-white/10 hover:text-white"
+            >
+              <Maximize className="size-4" />
+            </button>
+            <button
+              type="button"
+              aria-label="画布快捷键指南"
+              title="画布快捷键指南"
+              onClick={() => setShortcutsOpen(true)}
+              className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-white/50 hover:bg-white/10 hover:text-white"
+            >
+              <HelpCircle className="size-4" />
+            </button>
+          </div>
         </nav>
+        )}
 
         {/* Collapsible Left Drawer (overlay on mobile/tablet, docked on desktop >= 1024px) */}
-        {leftDrawer && (
-          <aside className="absolute inset-y-0 left-[52px] z-30 flex h-full w-[250px] shrink-0 flex-col border-r border-white/[0.08] bg-[#121212]/95 shadow-2xl backdrop-blur-md lg:static lg:z-20 lg:shadow-none">
-            <div className="flex items-center justify-between border-b border-white/[0.08] px-3.5 py-3">
+        {!immersiveMode && leftDrawer && (
+          <aside className="absolute inset-y-0 left-[52px] z-30 flex h-full w-[252px] shrink-0 flex-col border-r border-white/[0.08] bg-[#121318]/96 shadow-2xl backdrop-blur-md lg:static lg:z-20 lg:shadow-none">
+            <div className="flex items-center justify-between border-b border-white/[0.08] px-3.5 py-2.5">
               <span className="text-[13px] font-semibold text-white">
                 {leftDrawer === "add"
                   ? "节点工具箱"
@@ -3082,42 +4244,84 @@ export function CanvasEditor() {
             </div>
 
             <div className="flex-1 space-y-3 overflow-y-auto p-3">
-              {leftDrawer === "add" &&
-                (["创意剧本", "视觉生成", "音频与剪辑", "导演与协作"] as const).map((cat) => (
-                  <div key={cat} className="space-y-1.5">
-                    <div className="px-1 text-[11px] font-medium text-white/45">{cat}</div>
-                    {nodeKindList
-                      .filter((bp) => bp.category === cat)
-                      .map((bp) => (
-                        <button
-                          key={bp.kind}
-                          type="button"
-                          onClick={() => {
-                            const rect = viewportRef.current?.getBoundingClientRect();
-                            const cx = rect ? rect.left + rect.width * 0.45 : 500;
-                            const cy = rect ? rect.top + rect.height * 0.42 : 300;
-                            const w = screenToWorld(cx, cy);
-                            addNodeAt(
-                              bp.kind,
-                              w.x - bp.width / 2 + (Math.random() - 0.5) * 80,
-                              w.y - bp.height / 2 + (Math.random() - 0.5) * 80
-                            );
-                          }}
-                          className="flex w-full cursor-pointer items-start gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.03] p-2.5 text-left transition-colors hover:border-[#09caf5]/45 hover:bg-[#08b6dd14]"
-                        >
-                          <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/[0.07]">
-                            {renderKindIcon(bp.kind)}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="text-[12px] font-medium text-white">{bp.title}</div>
-                            <div className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-white/50">
-                              {bp.description}
-                            </div>
-                          </div>
-                        </button>
-                      ))}
+              {leftDrawer === "add" && (
+                <>
+                  <div className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/35 px-2.5 py-1.5">
+                    <Search className="size-3.5 shrink-0 text-white/40" />
+                    <input
+                      type="text"
+                      aria-label="搜索节点工具箱"
+                      value={toolboxSearch}
+                      onChange={(e) => setToolboxSearch(e.target.value)}
+                      placeholder="搜索节点（支持直接拖拽入画布）..."
+                      className="w-full bg-transparent text-[11px] text-white placeholder:text-white/35 focus:outline-none"
+                    />
+                    {toolboxSearch && (
+                      <button
+                        type="button"
+                        aria-label="清空节点工具箱搜索"
+                        onClick={() => setToolboxSearch("")}
+                        className="cursor-pointer text-white/40 hover:text-white"
+                      >
+                        <X className="size-3" />
+                      </button>
+                    )}
                   </div>
-                ))}
+                  {(["创意剧本", "视觉生成", "音频与剪辑", "导演与协作"] as const).map((cat) => {
+                    const q = toolboxSearch.trim().toLowerCase();
+                    const catItems = nodeKindList.filter(
+                      (bp) =>
+                        bp.category === cat &&
+                        (!q ||
+                          bp.title.toLowerCase().includes(q) ||
+                          bp.description.toLowerCase().includes(q) ||
+                          bp.kind.toLowerCase().includes(q))
+                    );
+                    if (catItems.length === 0) return null;
+                    return (
+                      <div key={cat} className="space-y-1.5">
+                        <div className="flex items-center justify-between px-1 text-[10.5px] font-medium text-white/45">
+                          <span>{cat}</span>
+                          <span className="font-mono text-[9.5px] text-white/30">{catItems.length}</span>
+                        </div>
+                        {catItems.map((bp) => (
+                          <button
+                            key={bp.kind}
+                            type="button"
+                            draggable
+                            onDragStart={(ev) => {
+                              ev.dataTransfer.setData("application/x-libtv-node-kind", bp.kind);
+                              ev.dataTransfer.effectAllowed = "copy";
+                            }}
+                            onClick={() => {
+                              const rect = viewportRef.current?.getBoundingClientRect();
+                              const cx = rect ? rect.left + rect.width * 0.45 : 500;
+                              const cy = rect ? rect.top + rect.height * 0.42 : 300;
+                              const w = screenToWorld(cx, cy);
+                              addNodeAt(
+                                bp.kind,
+                                w.x - bp.width / 2 + (Math.random() - 0.5) * 80,
+                                w.y - bp.height / 2 + (Math.random() - 0.5) * 80
+                              );
+                            }}
+                            className="group flex w-full cursor-grab items-start gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.025] p-2.5 text-left transition-all hover:border-[#09caf5]/45 hover:bg-[#08b6dd12] active:cursor-grabbing"
+                          >
+                            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] transition-transform group-hover:scale-105">
+                              {renderKindIcon(bp.kind)}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="text-[12px] font-medium text-white/95">{bp.title}</div>
+                              <div className="mt-0.5 line-clamp-2 text-[10.5px] leading-snug text-white/48">
+                                {bp.description}
+                              </div>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </>
+              )}
 
               {leftDrawer === "projects" && (
                 <div className="space-y-2">
@@ -3424,6 +4628,38 @@ export function CanvasEditor() {
           aria-label="无限画布工作区"
           ref={viewportRef}
           onPointerDown={handleCanvasPointerDown}
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (e.dataTransfer.types.includes("application/x-libtv-node-kind")) {
+              e.dataTransfer.dropEffect = "copy";
+              return;
+            }
+            if (e.dataTransfer.types.includes("Files")) {
+              e.dataTransfer.dropEffect = "copy";
+              if (!fileDropActive) setFileDropActive(true);
+            }
+          }}
+          onDragLeave={(e) => {
+            if (e.currentTarget === e.target) {
+              setFileDropActive(false);
+            }
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            setFileDropActive(false);
+            const w = screenToWorld(e.clientX, e.clientY);
+            const nodeKind = e.dataTransfer.getData("application/x-libtv-node-kind") as NodeKind;
+            if (nodeKind && NODE_BLUEPRINTS[nodeKind]) {
+              const bp = NODE_BLUEPRINTS[nodeKind];
+              addNodeAt(nodeKind, w.x - bp.width / 2, w.y - bp.height / 2);
+              showToast(`已拖入「${bp.title}」节点`);
+              return;
+            }
+            const files = Array.from(e.dataTransfer.files || []);
+            if (files.length > 0) {
+              void handleImportLocalFiles(files, w.x - 160, w.y - 140);
+            }
+          }}
           onDoubleClick={(e) => {
             if ((e.target as HTMLElement).closest("[data-node-id]")) return;
             const w = screenToWorld(e.clientX, e.clientY);
@@ -3434,6 +4670,7 @@ export function CanvasEditor() {
               worldY: w.y,
             });
             setQuickSearch("");
+            setQuickPaletteIdx(0);
           }}
           onContextMenu={(e) => {
             e.preventDefault();
@@ -3446,7 +4683,7 @@ export function CanvasEditor() {
             });
           }}
           style={{
-            backgroundImage: `radial-gradient(rgba(255,255,255,0.14) ${Math.max(1, 1.15 * project.viewport.zoom)}px, transparent 0)`,
+            backgroundImage: `radial-gradient(rgba(255,255,255,0.12) ${Math.max(1, 1.1 * project.viewport.zoom)}px, transparent 0)`,
             backgroundSize: `${24 * project.viewport.zoom}px ${24 * project.viewport.zoom}px`,
             backgroundPosition: `${project.viewport.x}px ${project.viewport.y}px`,
             cursor:
@@ -3456,8 +4693,30 @@ export function CanvasEditor() {
                 ? "crosshair"
                 : "default",
           }}
-          className="relative flex-1 select-none touch-none overflow-hidden bg-[#0e0f12]"
+          className="relative flex-1 select-none touch-none overflow-hidden bg-[#0c0d11]"
         >
+          {/* 沉浸模式退出浮动胶囊 */}
+          {immersiveMode && (
+            <button
+              type="button"
+              onClick={() => setImmersiveMode(false)}
+              className="animate-float-in absolute right-4 top-4 z-40 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#09caf5]/45 bg-[#14151b]/90 px-3.5 py-1.5 text-[11px] font-medium text-white shadow-2xl backdrop-blur-md hover:border-[#09caf5] hover:bg-[#1a1c24]"
+            >
+              <Minimize className="size-3.5 text-[#09caf5]" />
+              <span>退出沉浸模式</span>
+              <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[9.5px] text-white/65">Tab</kbd>
+            </button>
+          )}
+
+          {/* 拖入本地媒体文件全画布提示遮罩 */}
+          {fileDropActive && (
+            <div className="pointer-events-none absolute inset-4 z-50 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#09caf5] bg-[#09caf5]/10 backdrop-blur-[2px]">
+              <Upload className="size-8 text-[#09caf5]" />
+              <div className="text-[15px] font-semibold text-white">松手即可将本地媒体导入为画布节点</div>
+              <div className="text-[12px] text-white/70">支持图片 (PNG/JPG/WebP)、视频 (MP4/WebM) 与音频文件</div>
+            </div>
+          )}
+
           {/* World Transform Container */}
           <div
             style={{
@@ -3466,7 +4725,7 @@ export function CanvasEditor() {
             }}
             className="absolute left-0 top-0 h-0 w-0"
           >
-            {/* SVG Edges Layer */}
+            {/* SVG Edges Layer (MOMO 风格：选中关联脉冲流光 + 悬停中点剪刀剪断 + 贴近自动连线预告) */}
             <svg
               className="pointer-events-none absolute left-0 top-0 overflow-visible"
               width="1"
@@ -3481,18 +4740,27 @@ export function CanvasEditor() {
                 const d = makeEdgePath(p1.x, p1.y, p2.x, p2.y, edgeStyle);
                 const color = PORT_COLORS[edge.type];
                 const isSel = selectedEdgeId === edge.id;
+                const isHovered = hoveredEdgeId === edge.id;
+                const isConnectedToSelection =
+                  selectedIds.length > 0 &&
+                  (selectedIds.includes(edge.sourceId) || selectedIds.includes(edge.targetId));
+                const isDimmed = selectedIds.length > 0 && !isConnectedToSelection && !isSel && !isHovered;
                 const isActive = tgt.status === "running" || src.status === "running";
                 const midX = (p1.x + p2.x) / 2;
                 const midY = (p1.y + p2.y) / 2;
 
                 return (
-                  <g key={edge.id}>
-                    {/* Hit target */}
+                  <g
+                    key={edge.id}
+                    onMouseEnter={() => setHoveredEdgeId(edge.id)}
+                    onMouseLeave={() => setHoveredEdgeId((cur) => (cur === edge.id ? null : cur))}
+                  >
+                    {/* Wide transparent hit target */}
                     <path
                       d={d}
                       fill="none"
                       stroke="transparent"
-                      strokeWidth={14}
+                      strokeWidth={18}
                       className="pointer-events-auto cursor-pointer"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -3505,21 +4773,32 @@ export function CanvasEditor() {
                       d={d}
                       fill="none"
                       stroke={isSel ? "#ffffff" : color}
-                      strokeOpacity={isSel ? 1 : 0.78}
-                      strokeWidth={isSel ? 3 : 2.2}
+                      strokeOpacity={isSel || isHovered || isConnectedToSelection ? 0.96 : isDimmed ? 0.28 : 0.72}
+                      strokeWidth={isSel ? 3.2 : isHovered || isConnectedToSelection ? 2.8 : 2}
+                      strokeLinecap="round"
                     />
+                    {/* Directional pulse flow when connected node is selected */}
+                    {isConnectedToSelection && !isActive && (
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke="#7ae8ff"
+                        strokeWidth={2.6}
+                        className="edge-pulse-flow"
+                      />
+                    )}
                     {/* Animated pulse overlay when running */}
                     {isActive && (
                       <path
                         d={d}
                         fill="none"
                         stroke="#ffffff"
-                        strokeWidth={2.5}
+                        strokeWidth={2.6}
                         className="animate-edge-flow"
                       />
                     )}
-                    {/* Midpoint delete pill when selected */}
-                    {isSel && (
+                    {/* Midpoint hover scissors / selected delete pill */}
+                    {(isSel || isHovered) && (
                       <g
                         transform={`translate(${midX}, ${midY})`}
                         className="pointer-events-auto cursor-pointer"
@@ -3531,23 +4810,49 @@ export function CanvasEditor() {
                             edges: cur.edges.filter((item) => item.id !== edge.id),
                           }));
                           setSelectedEdgeId(null);
+                          setHoveredEdgeId(null);
+                          showToast("已剪断连线（Cmd+Z 可撤销）");
                         }}
                       >
-                        <circle r={11} fill="#ef4444" stroke="#ffffff" strokeWidth={1.5} />
+                        <circle
+                          r={12}
+                          fill={isSel ? "#ef4444" : "#181920"}
+                          stroke={isSel ? "#ffffff" : "#ef4444"}
+                          strokeWidth={1.6}
+                        />
                         <text
                           textAnchor="middle"
                           dy="4"
                           fill="#ffffff"
-                          fontSize="12"
+                          fontSize="11"
                           fontWeight="bold"
                         >
-                          ×
+                          ✂
                         </text>
                       </g>
                     )}
                   </g>
                 );
               })}
+
+              {/* MOMO 风格贴近自动连线预告虚线 */}
+              {proximityTarget && (() => {
+                const src = project.nodes.find((n) => n.id === proximityTarget.sourceId);
+                const tgt = project.nodes.find((n) => n.id === proximityTarget.targetId);
+                if (!src || !tgt) return null;
+                const p1 = getPortPosition(src, proximityTarget.sourcePortId, "out");
+                const p2 = getPortPosition(tgt, proximityTarget.targetPortId, "in");
+                const d = makeEdgePath(p1.x, p1.y, p2.x, p2.y, edgeStyle);
+                return (
+                  <path
+                    d={d}
+                    fill="none"
+                    stroke="#09caf5"
+                    strokeWidth={2.8}
+                    className="animate-edge-flow"
+                  />
+                );
+              })()}
 
               {/* Live drag connection preview */}
               {connecting && (() => {
@@ -3563,7 +4868,7 @@ export function CanvasEditor() {
                     d={d}
                     fill="none"
                     stroke={PORT_COLORS[connecting.type]}
-                    strokeWidth={2.5}
+                    strokeWidth={2.6}
                     className="animate-edge-flow"
                   />
                 );
@@ -3619,6 +4924,7 @@ export function CanvasEditor() {
                   key={node.id}
                   node={node}
                   selected={selectedIds.includes(node.id)}
+                  upstreamNodes={upNodes}
                   upstreamPrompt={upPrompt}
                   upstreamImages={upImages}
                   connectedVideoNodes={connectedVideos}
@@ -3626,6 +4932,8 @@ export function CanvasEditor() {
                   hasConnectedAudio={hasAudio}
                   projectName={project.name}
                   appConfig={appConfig}
+                  proximityHighlight={proximityTarget?.hintNodeId === node.id}
+                  wireTargetHighlight={wireHoverNodeId === node.id}
                   isConnectingFromPort={
                     connecting
                       ? {
@@ -3637,11 +4945,21 @@ export function CanvasEditor() {
                       : null
                   }
                   onPointerDownNode={handleNodePointerDown}
+                  onRequestOmnibar={(id) => {
+                    setExpandedOmnibarNodeId(id);
+                    if (!omnibarHintRef.current) {
+                      omnibarHintRef.current = true;
+                      showToast("指令栏已展开：Esc 或点画布空白处可收起");
+                    }
+                  }}
                   onResizeFramePointerDown={handleResizeFramePointerDown}
                   onContextMenuNode={(e, id) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    setSelectedIds([id]);
+                    const isMulti = selectedIds.includes(id) && selectedIds.length > 1;
+                    if (!isMulti) {
+                      setSelectedIds([id]);
+                    }
                     const w = screenToWorld(e.clientX, e.clientY);
                     setContextMenu({
                       screenX: e.clientX,
@@ -3649,6 +4967,7 @@ export function CanvasEditor() {
                       worldX: w.x,
                       worldY: w.y,
                       nodeId: id,
+                      multiSelect: isMulti,
                     });
                   }}
                   onPortPointerDown={handlePortPointerDown}
@@ -3660,13 +4979,25 @@ export function CanvasEditor() {
                   onDeleteNode={(id) => deleteNodes([id])}
                   onSaveToAsset={handleSaveToAsset}
                   onExpandStoryboard={handleExpandStoryboard}
-                  onLightboxImage={(url, title) => setLightbox({ url, title })}
+                  onExtractAssets={handleExtractAssets}
+                  onExtractVoice={handleExtractVoice}
+                  zoom={project.viewport.zoom}
+                  onLightboxImage={(url, title) => {
+                    const cmp = getCompareSourceForNode(node);
+                    setLightbox({
+                      url,
+                      title,
+                      compareUrl: cmp?.url,
+                      compareLabel: cmp?.label,
+                    });
+                  }}
                   onSplitGridImage={handleSplitGridImage}
                   onExtendVideoLastFrame={handleExtendVideoLastFrame}
                   onQuickDeriveFromText={handleQuickDeriveFromText}
                   onQuickAddAround={handleQuickAddAround}
                   onOpenSettings={() => setSettingsOpen(true)}
                   onSelectNode={(id) => setSelectedIds([id])}
+                  onFocusNode={focusNodeById}
                   onNotify={showToast}
                 />
               );
@@ -3681,95 +5012,242 @@ export function CanvasEditor() {
                   width: Math.abs(marquee.x2 - marquee.x1),
                   height: Math.abs(marquee.y2 - marquee.y1),
                 }}
-                className="pointer-events-none absolute z-40 rounded border border-[#09caf5] bg-[#09caf5]/15"
+                className="pointer-events-none absolute z-40 rounded border border-dashed border-[#09caf5] bg-[#09caf5]/12"
               />
             )}
           </div>
 
-          {/* SELECTED NODE FLOATING ACTION BAR (红框1：节点正上方悬浮快捷加工条，自动边界避让 + 靠顶自动下翻) */}
-          {primarySelectedNode &&
-            (primarySelectedNode.kind === "video" ||
-              primarySelectedNode.kind === "image" ||
-              primarySelectedNode.kind === "asset") &&
-            (() => {
-              const vpW = viewportRef.current?.clientWidth || 1000;
-              const vpH = viewportRef.current?.clientHeight || 760;
-              const zoom = project.viewport.zoom;
-              const rawCenterX =
-                project.viewport.x +
-                (primarySelectedNode.x + primarySelectedNode.width / 2) * zoom;
-              const estHalfW = Math.min(300, Math.max(160, (vpW - 24) / 2));
-              const safeLeft = Math.max(
-                estHalfW + 12,
-                Math.min(rawCenterX, vpW - estHalfW - 12)
-              );
-              const nodeScreenTop = project.viewport.y + primarySelectedNode.y * zoom;
-              const nodeScreenBottom =
-                project.viewport.y +
-                (primarySelectedNode.y + primarySelectedNode.height) * zoom;
-              const preferTop = nodeScreenTop - 50;
-              const safeTop =
-                preferTop < 12
-                  ? Math.min(vpH - 120, Math.max(12, nodeScreenBottom + 10))
-                  : Math.min(vpH - 120, preferTop);
-              return (
-                <div
-                  style={{ left: safeLeft, top: safeTop }}
-                  className="pointer-events-none absolute z-30 max-w-[calc(100%-24px)] -translate-x-1/2 overflow-x-auto"
-                >
-                  <FloatingNodeToolbar
-                    node={primarySelectedNode}
-                    busyAction={floatingBusyAction}
-                    onAction={handleFloatingAction}
-                  />
-                </div>
-              );
-            })()}
-
-          {/* LIBTV NODE-CONTEXT CREATION BAR（仅在单选文本/图片/视频节点时，跟随该节点正下方弹出；点空白处自动隐藏） */}
-          {selectedIds.length === 1 &&
+          {/* SELECTED NODE FLOATING ACTION BAR & SMART NON-OVERLAPPING CREATION OMNIBAR */}
+          {!isInteractingCanvas &&
+            selectedIds.length === 1 &&
             primarySelectedNode &&
             (() => {
-              const vpW = viewportRef.current?.clientWidth || 1000;
-              const vpH = viewportRef.current?.clientHeight || 760;
+              const vpEl = viewportRef.current;
+              const vpRect = vpEl?.getBoundingClientRect();
+              const vpW = vpEl?.clientWidth || 1000;
+              const vpH = vpEl?.clientHeight || 760;
               const zoom = project.viewport.zoom;
-              const rawCenterX =
-                project.viewport.x +
-                (primarySelectedNode.x + primarySelectedNode.width / 2) * zoom;
-              const estHalfW =
+
+              // 实测节点真实 DOM 矩形，彻底消除按默认高度估算导致的遮挡问题
+              const cardEl = vpEl?.querySelector(
+                `[data-node-id="${primarySelectedNode.id}"]`
+              ) as HTMLElement | null;
+              const cardRect = cardEl?.getBoundingClientRect();
+
+              const nodeLeft =
+                cardRect && vpRect
+                  ? cardRect.left - vpRect.left
+                  : project.viewport.x + primarySelectedNode.x * zoom;
+              const nodeRight =
+                cardRect && vpRect
+                  ? cardRect.right - vpRect.left
+                  : project.viewport.x + (primarySelectedNode.x + primarySelectedNode.width) * zoom;
+              const nodeTop =
+                cardRect && vpRect
+                  ? cardRect.top - vpRect.top
+                  : project.viewport.y + primarySelectedNode.y * zoom;
+              const nodeBottom =
+                cardRect && vpRect
+                  ? cardRect.bottom - vpRect.top
+                  : project.viewport.y + (primarySelectedNode.y + primarySelectedNode.height) * zoom;
+              const nodeCenterX = (nodeLeft + nodeRight) / 2;
+
+              const showFloatingBar =
+                primarySelectedNode.kind === "video" ||
+                primarySelectedNode.kind === "image" ||
+                primarySelectedNode.kind === "asset" ||
+                primarySelectedNode.kind === "relight" ||
+                primarySelectedNode.kind === "multiAngle" ||
+                primarySelectedNode.kind === "text";
+
+              const toolbarHalfW = Math.min(320, Math.max(160, (vpW - 24) / 2));
+              const toolbarLeft = Math.max(
+                toolbarHalfW + 12,
+                Math.min(nodeCenterX, vpW - toolbarHalfW - 12)
+              );
+              const toolbarTop =
+                nodeTop - 48 >= 10
+                  ? nodeTop - 48
+                  : Math.min(vpH - 120, Math.max(10, nodeBottom + 10));
+
+              const omnibarSupported =
+                primarySelectedNode.kind === "text" ||
+                primarySelectedNode.kind === "image" ||
+                primarySelectedNode.kind === "video" ||
+                primarySelectedNode.kind === "relight" ||
+                primarySelectedNode.kind === "multiAngle";
+              const isOmnibarDismissed = expandedOmnibarNodeId !== primarySelectedNode.id;
+
+              const estOmniW =
                 primarySelectedNode.kind === "text"
-                  ? Math.min(260, (vpW - 32) / 2)
-                  : Math.min(300, (vpW - 32) / 2);
-              const safeLeft = Math.max(
-                estHalfW + 16,
-                Math.min(rawCenterX, vpW - estHalfW - 16)
+                  ? Math.min(500, vpW - 32)
+                  : primarySelectedNode.kind === "video"
+                  ? Math.min(640, vpW - 32)
+                  : Math.min(580, vpW - 32);
+              const estOmniH = primarySelectedNode.kind === "text" ? 156 : 216;
+              const bottomDockLimit = vpH - 76;
+
+              // 智能无遮挡锚定策略：优先正下方（居中，不行则同层滑移/逐层下沉找最近空位）-> 右侧 -> 左侧 -> 悬浮条上方 -> 贴底，绝不盖住当前选中节点本体
+              let omniLeft = Math.max(
+                estOmniW / 2 + 16,
+                Math.min(nodeCenterX, vpW - estOmniW / 2 - 16)
               );
-              const nodeScreenBottom =
-                project.viewport.y +
-                (primarySelectedNode.y + primarySelectedNode.height) * zoom;
-              const estPanelH = primarySelectedNode.kind === "text" ? 195 : 265;
-              const safeTop = Math.max(
-                16,
-                Math.min(nodeScreenBottom + 12, vpH - estPanelH - 72)
-              );
+              // 悬浮条落点不得盖住其他节点：用 DOM 实测其他节点的矩形做遮挡判断，
+              // 否则左侧/右侧停靠时会压住相邻节点的端口（端口点不到，拉线无法开始）。
+              // 矩形只实测一次，供重叠判断与滑移/下沉搜索复用。
+              const otherNodeRects = project.nodes
+                .filter((n) => n.id !== primarySelectedNode.id)
+                .map((n) => {
+                  const el = vpEl?.querySelector(`[data-node-id="${n.id}"]`) as HTMLElement | null;
+                  const r = el?.getBoundingClientRect();
+                  return {
+                    left: r && vpRect ? r.left - vpRect.left : project.viewport.x + n.x * zoom,
+                    right: r && vpRect ? r.right - vpRect.left : project.viewport.x + (n.x + n.width) * zoom,
+                    top: r && vpRect ? r.top - vpRect.top : project.viewport.y + n.y * zoom,
+                    bottom: r && vpRect ? r.bottom - vpRect.top : project.viewport.y + (n.y + n.height) * zoom,
+                  };
+                });
+              const omniOverlaps = (centerX: number, top: number) => {
+                const oLeft = centerX - estOmniW / 2;
+                const oRight = centerX + estOmniW / 2;
+                const oBottom = top + estOmniH;
+                const M = 8;
+                return otherNodeRects.some(
+                  (r) => oLeft < r.right + M && oRight > r.left - M && top < r.bottom + M && oBottom > r.top - M
+                );
+              };
+              // 在给定 top 下，找离 nodeCenterX 最近的不与任何节点重叠的指令框中心 x；无空位返回 null。
+              // 每个在 y 上相交的相邻节点，把它的左右边界换算成中心 x 的禁入区间；
+              // 取禁区并集的补集里离 nodeCenterX 最近的点（禁区端点外扩 1px，避开浮点边界恰好贴边）。
+              const nearestFreeCenterX = (top: number): number | null => {
+                const M = 8;
+                const minCx = estOmniW / 2 + 16;
+                const maxCx = vpW - estOmniW / 2 - 16;
+                if (minCx > maxCx) return null;
+                const blocked: Array<[number, number]> = [];
+                for (const r of otherNodeRects) {
+                  if (top < r.bottom + M && top + estOmniH > r.top - M) {
+                    blocked.push([r.left - M - estOmniW / 2 - 1, r.right + M + estOmniW / 2 + 1]);
+                  }
+                }
+                blocked.sort((a, b) => a[0] - b[0]);
+                let best: number | null = null;
+                let bestDist = Infinity;
+                const consider = (cx: number) => {
+                  if (cx < minCx || cx > maxCx) return;
+                  const d = Math.abs(cx - nodeCenterX);
+                  if (d < bestDist) {
+                    bestDist = d;
+                    best = cx;
+                  }
+                };
+                let cursor = minCx;
+                for (const [lo, hi] of blocked) {
+                  if (hi < cursor) continue;
+                  if (lo > cursor) {
+                    // [cursor, lo] 为空闲段：nodeCenterX 在段内取它，否则取离它最近的端点
+                    consider(Math.max(cursor, Math.min(nodeCenterX, lo)));
+                  }
+                  cursor = Math.max(cursor, hi);
+                  if (cursor > maxCx) break;
+                }
+                if (cursor <= maxCx) consider(Math.max(cursor, Math.min(nodeCenterX, maxCx)));
+                return best;
+              };
+              // 正下方找最近空位：候选 top 只有“紧贴节点下方”和“每个邻节点底边 + 8px”这两类——
+              // 节点的遮挡只在这些分界处变化，取其中最小的、能放下指令框的那一层，就是离节点最近的空位；
+              // 每层都先左右滑移找最近中心 x，再用 DOM 实测矩形验算，绝不盖住别的节点。
+              const findBelowSlot = (): { top: number; cx: number } | null => {
+                const maxTop = bottomDockLimit - estOmniH;
+                const candidateTops = new Set<number>([nodeBottom + 12]);
+                for (const r of otherNodeRects) {
+                  const t = Math.ceil(r.bottom + 8);
+                  if (t >= nodeBottom + 12 && t <= maxTop) candidateTops.add(t);
+                }
+                const tops = [...candidateTops].sort((a, b) => a - b);
+                for (const top of tops) {
+                  const cx = nearestFreeCenterX(top);
+                  if (cx !== null && !omniOverlaps(cx, top)) return { top, cx };
+                }
+                return null;
+              };
+              const sideOmniTop = Math.max(16, Math.min(nodeTop, bottomDockLimit - estOmniH));
+              const rightOmniLeft = Math.min(vpW - estOmniW / 2 - 16, nodeRight + 16 + estOmniW / 2);
+              const leftOmniLeft = Math.max(estOmniW / 2 + 16, nodeLeft - 16 - estOmniW / 2);
+
+              let omniTop = nodeBottom + 12;
+
+              if (nodeBottom + 12 + estOmniH <= bottomDockLimit && !omniOverlaps(omniLeft, nodeBottom + 12)) {
+                omniTop = nodeBottom + 12;
+              } else {
+                // 正下方居中被邻节点挡住时，先在正下方找最近空位（同层滑移，滑不开再逐层下沉），
+                // 再试右侧/左侧/悬浮条上方，最后才贴底停靠——贴底时中心 x 也取最近空位，不再居中压住别的节点。
+                const belowSlot = findBelowSlot();
+                if (belowSlot) {
+                  omniLeft = belowSlot.cx;
+                  omniTop = belowSlot.top;
+                } else if (vpW - nodeRight >= estOmniW + 24 && !omniOverlaps(rightOmniLeft, sideOmniTop)) {
+                  omniLeft = rightOmniLeft;
+                  omniTop = sideOmniTop;
+                } else if (nodeLeft >= estOmniW + 24 && !omniOverlaps(leftOmniLeft, sideOmniTop)) {
+                  omniLeft = leftOmniLeft;
+                  omniTop = sideOmniTop;
+                } else if (toolbarTop - 10 - estOmniH >= 12) {
+                  omniTop = toolbarTop - 10 - estOmniH;
+                } else {
+                  omniTop = Math.max(16, bottomDockLimit - estOmniH);
+                  const fallbackCx = nearestFreeCenterX(omniTop);
+                  if (fallbackCx !== null) omniLeft = fallbackCx;
+                }
+              }
+
+              const hasCompareSource = Boolean(getCompareSourceForNode(primarySelectedNode));
+
               return (
-                <CreationOmnibar
-                  selectedNode={primarySelectedNode}
-                  dismissed={dismissedOmnibarNodeId === primarySelectedNode.id}
-                  onDismiss={() => setDismissedOmnibarNodeId(primarySelectedNode.id)}
-                  anchorStyle={{ left: safeLeft, top: safeTop }}
-                  allNodes={project.nodes}
-                  savedAssets={savedAssets}
-                  appConfig={appConfig}
-                  onGenerate={handleOmnibarGenerate}
-                  onUpdateNodeData={updateNodeData}
-                  onNotify={showToast}
-                />
+                <>
+                  {showFloatingBar && (
+                    <div
+                      style={{ left: toolbarLeft, top: toolbarTop }}
+                      className="pointer-events-none absolute z-30 max-w-[calc(100%-24px)] -translate-x-1/2 overflow-x-auto no-scrollbar"
+                    >
+                      <FloatingNodeToolbar
+                        node={primarySelectedNode}
+                        busyAction={floatingBusyAction}
+                        hasCompareSource={hasCompareSource}
+                        omnibarDismissed={isOmnibarDismissed}
+                        onToggleOmnibar={
+                          omnibarSupported
+                            ? () =>
+                                setExpandedOmnibarNodeId((cur) =>
+                                  cur === primarySelectedNode.id ? null : primarySelectedNode.id
+                                )
+                            : undefined
+                        }
+                        onAction={handleFloatingAction}
+                      />
+                    </div>
+                  )}
+
+                  {omnibarSupported && (
+                    <CreationOmnibar
+                      selectedNode={primarySelectedNode}
+                      dismissed={isOmnibarDismissed}
+                      onDismiss={() => setExpandedOmnibarNodeId(null)}
+                      anchorStyle={{ left: omniLeft, top: omniTop }}
+                      allNodes={project.nodes}
+                      savedAssets={savedAssets}
+                      appConfig={appConfig}
+                      onGenerate={handleOmnibarGenerate}
+                      onUpdateNodeData={updateNodeData}
+                      onNotify={showToast}
+                    />
+                  )}
+                </>
               );
             })()}
 
           {/* BOTTOM FLOATING CANVAS CONTROL DOCK */}
-          <div className="absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-2xl border border-white/10 bg-[#17171b]/95 p-1.5 shadow-2xl backdrop-blur-md">
+          <div className="absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-2xl border border-white/12 bg-[#15161c]/95 p-1.5 shadow-[0_14px_40px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl">
             <button
               type="button"
               aria-label="选择与框选工具"
@@ -3802,7 +5280,7 @@ export function CanvasEditor() {
             <button
               type="button"
               aria-label="快速添加节点"
-              title="快速添加节点（也可双击画布空白处）"
+              title="快速添加节点（双击画布空白处或按 Cmd+K）"
               onClick={() => {
                 const rect = viewportRef.current?.getBoundingClientRect();
                 if (!rect) return;
@@ -3814,6 +5292,7 @@ export function CanvasEditor() {
                   worldY: w.y,
                 });
                 setQuickSearch("");
+                setQuickPaletteIdx(0);
               }}
               className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl bg-white/10 px-2.5 text-[12px] font-medium text-white hover:bg-white/20"
             >
@@ -3843,7 +5322,7 @@ export function CanvasEditor() {
             <button
               type="button"
               aria-label="缩小画布"
-              title="缩小画布"
+              title="缩小画布 (Cmd+-)"
               onClick={() =>
                 setProject((cur) => ({
                   ...cur,
@@ -3854,24 +5333,87 @@ export function CanvasEditor() {
             >
               <ZoomOut className="size-4" />
             </button>
-            <button
-              type="button"
-              aria-label="重置缩放为 100%"
-              title="重置为 100%"
-              onClick={() =>
-                setProject((cur) => ({
-                  ...cur,
-                  viewport: { ...cur.viewport, zoom: 1 },
-                }))
-              }
-              className="min-w-[42px] shrink-0 cursor-pointer rounded-lg px-1 py-1 text-center font-mono text-[11px] text-white/85 hover:bg-white/10"
-            >
-              {Math.round(project.viewport.zoom * 100)}%
-            </button>
+
+            {/* 缩放比例快捷下拉菜单 */}
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="画布缩放预设菜单"
+                title="点击选择缩放比例预设"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setZoomMenuOpen((v) => !v);
+                }}
+                className="inline-flex h-8 min-w-[52px] shrink-0 cursor-pointer items-center justify-center gap-0.5 rounded-xl px-1.5 font-mono text-[11px] text-white/85 hover:bg-white/10"
+              >
+                <span>{Math.round(project.viewport.zoom * 100)}%</span>
+                <ChevronUp className="size-3 text-white/45" />
+              </button>
+              {zoomMenuOpen && (
+                <div
+                  onPointerDown={(e) => e.stopPropagation()}
+                  className="animate-float-in absolute bottom-full left-1/2 mb-2 w-[156px] -translate-x-1/2 rounded-xl border border-white/15 bg-[#16171d]/98 p-1.5 text-[11px] shadow-2xl backdrop-blur-xl"
+                >
+                  {[
+                    { label: "25%", zoom: 0.25 },
+                    { label: "33%", zoom: 0.33 },
+                    { label: "50%", zoom: 0.5 },
+                    { label: "67%", zoom: 0.67 },
+                    { label: "75%", zoom: 0.75 },
+                    { label: "100% 原始比例", zoom: 1 },
+                    { label: "150%", zoom: 1.5 },
+                  ].map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => {
+                        setProject((cur) => ({
+                          ...cur,
+                          viewport: { ...cur.viewport, zoom: preset.zoom },
+                        }));
+                        setZoomMenuOpen(false);
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-white/85 hover:bg-white/10 hover:text-white"
+                    >
+                      <span>{preset.label}</span>
+                      {Math.abs(project.viewport.zoom - preset.zoom) < 0.04 && (
+                        <span className="size-1.5 rounded-full bg-[#09caf5]" />
+                      )}
+                    </button>
+                  ))}
+                  <div className="my-1 h-px bg-white/10" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleFitView();
+                      setZoomMenuOpen(false);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[#09caf5] hover:bg-[#09caf5]/15"
+                  >
+                    <span>适应全画布</span>
+                    <kbd className="font-mono text-[9.5px] opacity-70">F</kbd>
+                  </button>
+                  {selectedIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleZoomToSelection();
+                        setZoomMenuOpen(false);
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-white/85 hover:bg-white/10"
+                    >
+                      <span>聚焦选中</span>
+                      <kbd className="font-mono text-[9.5px] opacity-60">⇧2</kbd>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               aria-label="放大画布"
-              title="放大画布"
+              title="放大画布 (Cmd+=)"
               onClick={() =>
                 setProject((cur) => ({
                   ...cur,
@@ -3895,7 +5437,7 @@ export function CanvasEditor() {
 
             <span className="mx-0.5 h-4 w-px bg-white/10" />
 
-            {/* 方案 A4：隐藏 / 显示连线 */}
+            {/* 隐藏 / 显示连线 */}
             <button
               type="button"
               aria-label={edgesHidden ? "显示节点连线" : "隐藏节点连线"}
@@ -3910,7 +5452,7 @@ export function CanvasEditor() {
               {edgesHidden ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>
 
-            {/* 方案 A4：Ctrl+F 画布节点搜索跳转 */}
+            {/* Ctrl+F 画布节点搜索跳转 */}
             <button
               type="button"
               aria-label="搜索画布节点"
@@ -3918,6 +5460,7 @@ export function CanvasEditor() {
               onClick={() => {
                 setNodeSearchOpen(true);
                 setNodeSearchQuery("");
+                setNodeSearchIdx(0);
               }}
               className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-xl transition-colors ${
                 nodeSearchOpen
@@ -3929,15 +5472,28 @@ export function CanvasEditor() {
             </button>
           </div>
 
-          {/* BOTTOM-RIGHT INTERACTIVE CLICK-TO-JUMP MINIMAP */}
-          <div className="absolute bottom-4 right-4 z-20 hidden overflow-hidden rounded-xl border border-white/10 bg-[#141418]/90 p-1.5 shadow-xl backdrop-blur-md lg:block">
-            <div className="mb-1 flex items-center justify-between px-1 text-[9px] text-white/45">
-              <span>小地图（点击跳转）</span>
-              <span>{project.nodes.length} 节点 · {project.edges.length} 连线</span>
+          {/* BOTTOM-RIGHT INTERACTIVE CLICK-TO-JUMP COLOR-CODED MINIMAP (collapsible) */}
+          {!immersiveMode && (
+          <div className="absolute bottom-4 right-4 z-20 hidden overflow-hidden rounded-xl border border-white/12 bg-[#14151b]/92 p-1.5 shadow-xl backdrop-blur-md lg:block">
+            <div className="flex items-center justify-between gap-3 px-1 text-[9.5px] text-white/55">
+              <span>{minimapCollapsed ? "小地图" : "小地图（点击跳转）"}</span>
+              <div className="flex items-center gap-1.5">
+                <span>{project.nodes.length} 节点 · {project.edges.length} 线</span>
+                <button
+                  type="button"
+                  aria-label={minimapCollapsed ? "展开小地图" : "收起小地图"}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => setMinimapCollapsed((v) => !v)}
+                  className="cursor-pointer rounded p-0.5 text-white/50 hover:bg-white/10 hover:text-white"
+                >
+                  {minimapCollapsed ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
+                </button>
+              </div>
             </div>
+            {!minimapCollapsed && (
             <svg
-              width={156}
-              height={92}
+              width={164}
+              height={96}
               onPointerDown={(e) => {
                 e.stopPropagation();
                 const svgRect = e.currentTarget.getBoundingClientRect();
@@ -3946,8 +5502,8 @@ export function CanvasEditor() {
                 const jumpTo = (clientX: number, clientY: number) => {
                   const mx = clientX - svgRect.left;
                   const my = clientY - svgRect.top;
-                  const worldX = minimapBounds.minX + (mx / 156) * minimapBounds.width;
-                  const worldY = minimapBounds.minY + (my / 92) * minimapBounds.height;
+                  const worldX = minimapBounds.minX + (mx / 164) * minimapBounds.width;
+                  const worldY = minimapBounds.minY + (my / 96) * minimapBounds.height;
                   setProject((cur) => ({
                     ...cur,
                     viewport: {
@@ -3966,13 +5522,37 @@ export function CanvasEditor() {
                 window.addEventListener("pointermove", onMove);
                 window.addEventListener("pointerup", onUp);
               }}
-              className="cursor-crosshair rounded-lg bg-[#0b0c10]"
+              className="mt-1 cursor-crosshair rounded-lg bg-[#0a0b0f]"
             >
+              {/* Minimap edges */}
+              {!edgesHidden &&
+                project.edges.map((e) => {
+                  const s = project.nodes.find((n) => n.id === e.sourceId);
+                  const t = project.nodes.find((n) => n.id === e.targetId);
+                  if (!s || !t) return null;
+                  const x1 = ((s.x + s.width - minimapBounds.minX) / minimapBounds.width) * 164;
+                  const y1 = ((s.y + s.height / 2 - minimapBounds.minY) / minimapBounds.height) * 96;
+                  const x2 = ((t.x - minimapBounds.minX) / minimapBounds.width) * 164;
+                  const y2 = ((t.y + t.height / 2 - minimapBounds.minY) / minimapBounds.height) * 96;
+                  return (
+                    <line
+                      key={e.id}
+                      x1={x1}
+                      y1={y1}
+                      x2={x2}
+                      y2={y2}
+                      stroke={PORT_COLORS[e.type]}
+                      strokeOpacity={0.45}
+                      strokeWidth={0.9}
+                    />
+                  );
+                })}
+              {/* Minimap color-coded nodes */}
               {project.nodes.map((n) => {
-                const rx = ((n.x - minimapBounds.minX) / minimapBounds.width) * 156;
-                const ry = ((n.y - minimapBounds.minY) / minimapBounds.height) * 92;
-                const rw = Math.max(5, (n.width / minimapBounds.width) * 156);
-                const rh = Math.max(4, (n.height / minimapBounds.height) * 92);
+                const rx = ((n.x - minimapBounds.minX) / minimapBounds.width) * 164;
+                const ry = ((n.y - minimapBounds.minY) / minimapBounds.height) * 96;
+                const rw = Math.max(5, (n.width / minimapBounds.width) * 164);
+                const rh = Math.max(4, (n.height / minimapBounds.height) * 96);
                 const isSel = selectedIds.includes(n.id);
                 return (
                   <rect
@@ -3982,25 +5562,20 @@ export function CanvasEditor() {
                     width={rw}
                     height={rh}
                     rx={2}
-                    fill={
-                      n.kind === "frame"
-                        ? "rgba(9,202,245,0.14)"
-                        : isSel
-                        ? "#09caf5"
-                        : "rgba(255,255,255,0.38)"
-                    }
-                    stroke={isSel ? "#ffffff" : "none"}
-                    strokeWidth={0.8}
+                    fill={NODE_MINIMAP_COLORS[n.kind]}
+                    fillOpacity={n.kind === "frame" ? 0.2 : isSel ? 0.95 : 0.62}
+                    stroke={isSel ? "#ffffff" : n.kind === "frame" ? "#09caf5" : "none"}
+                    strokeWidth={isSel ? 1 : 0.5}
                   />
                 );
               })}
               {/* Live viewport indicator box */}
               {viewportRef.current && (() => {
                 const r = viewportRef.current.getBoundingClientRect();
-                const vx1 = (-project.viewport.x / project.viewport.zoom - minimapBounds.minX) / minimapBounds.width * 156;
-                const vy1 = (-project.viewport.y / project.viewport.zoom - minimapBounds.minY) / minimapBounds.height * 92;
-                const vw = (r.width / project.viewport.zoom / minimapBounds.width) * 156;
-                const vh = (r.height / project.viewport.zoom / minimapBounds.height) * 92;
+                const vx1 = ((-project.viewport.x / project.viewport.zoom - minimapBounds.minX) / minimapBounds.width) * 164;
+                const vy1 = ((-project.viewport.y / project.viewport.zoom - minimapBounds.minY) / minimapBounds.height) * 96;
+                const vw = (r.width / project.viewport.zoom / minimapBounds.width) * 164;
+                const vh = (r.height / project.viewport.zoom / minimapBounds.height) * 96;
                 return (
                   <rect
                     x={vx1}
@@ -4010,25 +5585,28 @@ export function CanvasEditor() {
                     rx={2}
                     fill="rgba(9,202,245,0.08)"
                     stroke="#09caf5"
-                    strokeWidth={1}
+                    strokeWidth={1.1}
                   />
                 );
               })()}
             </svg>
+            )}
           </div>
+          )}
 
-          {/* FLOATING MULTI-SELECTION ALIGNMENT BAR */}
+          {/* FLOATING MULTI-SELECTION ALIGNMENT & BATCH ACTION BAR */}
           {selectedIds.length >= 2 && (
             <div
               onPointerDown={(e) => e.stopPropagation()}
-              className="absolute left-1/2 top-3 z-30 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-[#09caf5]/40 bg-[#17171d]/95 px-2 py-1.5 text-[11px] shadow-2xl backdrop-blur-md"
+              className="animate-float-in absolute left-1/2 top-3 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-2xl border border-[#09caf5]/40 bg-[#15161d]/96 px-2.5 py-1.5 text-[11px] shadow-2xl backdrop-blur-xl"
             >
-              <span className="px-1.5 font-medium text-[#09caf5]">
-                已选 {selectedIds.length} 个节点
+              <span className="px-1.5 font-semibold text-[#09caf5]">
+                已选 {selectedIds.length} 节点
               </span>
-              <span className="h-3.5 w-px bg-white/10" />
+              <span className="mx-0.5 h-3.5 w-px bg-white/10" />
               <button
                 type="button"
+                aria-label="左对齐"
                 title="左对齐"
                 onClick={() => alignSelectedNodes("left")}
                 className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white"
@@ -4037,7 +5615,17 @@ export function CanvasEditor() {
               </button>
               <button
                 type="button"
-                title="顶对齐"
+                aria-label="水平居中对齐"
+                title="水平居中对齐"
+                onClick={() => alignSelectedNodes("centerX")}
+                className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white"
+              >
+                <AlignCenterVertical className="size-3.5" />
+              </button>
+              <button
+                type="button"
+                aria-label="顶对齐"
+                title="顶对齐 (A)"
                 onClick={() => alignSelectedNodes("top")}
                 className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white"
               >
@@ -4045,13 +5633,47 @@ export function CanvasEditor() {
               </button>
               <button
                 type="button"
+                aria-label="垂直居中对齐"
+                title="垂直居中对齐"
+                onClick={() => alignSelectedNodes("centerY")}
+                className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white"
+              >
+                <AlignCenterHorizontal className="size-3.5" />
+              </button>
+              <button
+                type="button"
+                aria-label="水平均匀排列"
                 title="水平均匀排列"
                 onClick={() => alignSelectedNodes("distributeX")}
                 className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white"
               >
                 <AlignHorizontalDistributeCenter className="size-3.5" />
               </button>
-              <span className="h-3.5 w-px bg-white/10" />
+              <button
+                type="button"
+                aria-label="垂直均匀排列"
+                title="垂直均匀排列"
+                onClick={() => alignSelectedNodes("distributeY")}
+                className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white"
+              >
+                <AlignVerticalDistributeCenter className="size-3.5" />
+              </button>
+              <span className="mx-0.5 h-3.5 w-px bg-white/10" />
+              <button
+                type="button"
+                title="批量运行选中的工作节点"
+                onClick={() => {
+                  const targets = project.nodes.filter(
+                    (n) => selectedIds.includes(n.id) && n.kind !== "frame" && n.kind !== "note"
+                  );
+                  targets.forEach((n) => void runSingleNode(n.id, { force: true }));
+                  showToast(`已启动批量运行 ${targets.length} 个选中节点`);
+                }}
+                className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg bg-[#09caf5]/15 px-2 font-medium text-[#09caf5] hover:bg-[#09caf5]/25"
+              >
+                <Play className="size-3 fill-current" />
+                <span>运行所选</span>
+              </button>
               <button
                 type="button"
                 onClick={groupSelectionIntoFrame}
@@ -4064,7 +5686,8 @@ export function CanvasEditor() {
                 type="button"
                 onClick={() => duplicateNodes(selectedIds)}
                 className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-white/80 hover:bg-white/10"
-                title="复制选中"
+                title="复制选中 (Cmd+D)"
+                aria-label="复制选中"
               >
                 <Copy className="size-3.5" />
               </button>
@@ -4072,61 +5695,54 @@ export function CanvasEditor() {
                 type="button"
                 onClick={() => deleteNodes(selectedIds)}
                 className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-red-400 hover:bg-red-500/20"
-                title="删除选中"
+                title="删除选中 (Del)"
+                aria-label="删除选中"
               >
                 <Trash2 className="size-3.5" />
               </button>
             </div>
           )}
 
-          {/* Canvas Helper Hint (Top-Left) */}
-          <div className="pointer-events-none absolute left-3 top-3 z-20 hidden rounded-lg border border-white/[0.06] bg-black/45 px-2.5 py-1 text-[11px] text-white/50 backdrop-blur-xs md:block">
-            双击添加节点 · Alt+拖拽复制 · Ctrl+F 搜索 · 空格+拖拽平移 · Ctrl+滚轮缩放
-          </div>
+          {/* Canvas Helper Hint (Top-Left, hidden during multi-selection or immersive mode) */}
+          {!immersiveMode && selectedIds.length < 2 && (
+            <div className="pointer-events-none absolute left-3 top-3 z-20 hidden rounded-lg border border-white/[0.06] bg-black/45 px-2.5 py-1 text-[11px] text-white/48 backdrop-blur-xs md:block">
+              双击/⌘K 建节点 · / 魔法菜单 · 拖近自动连线 · 拖入本地媒体 · Tab 沉浸模式
+            </div>
+          )}
 
-          {/* 方案 A4：Ctrl+F 画布节点搜索跳转弹窗 */}
+          {/* Ctrl+F 画布节点搜索跳转弹窗（支持 ↑↓ 回车全键盘导航） */}
           {nodeSearchOpen && (
             <div
               onPointerDown={(e) => e.stopPropagation()}
-              className="absolute left-1/2 top-14 z-40 w-[340px] -translate-x-1/2 overflow-hidden rounded-2xl border border-[#09caf5]/40 bg-[#17181f]/98 shadow-2xl backdrop-blur-xl"
+              className="animate-float-in absolute left-1/2 top-14 z-40 w-[360px] -translate-x-1/2 overflow-hidden rounded-2xl border border-[#09caf5]/40 bg-[#15161d]/98 shadow-2xl backdrop-blur-xl"
             >
-              <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2">
+              <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2.5">
                 <Search className="size-3.5 text-[#09caf5]" />
                 <input
                   autoFocus
                   type="text"
                   value={nodeSearchQuery}
-                  onChange={(e) => setNodeSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setNodeSearchQuery(e.target.value);
+                    setNodeSearchIdx(0);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Escape") setNodeSearchOpen(false);
-                    if (e.key === "Enter") {
-                      const q = nodeSearchQuery.trim().toLowerCase();
-                      const hit = project.nodes.find(
-                        (n) =>
-                          !q ||
-                          n.title.toLowerCase().includes(q) ||
-                          (n.data.prompt || "").toLowerCase().includes(q) ||
-                          n.kind.toLowerCase().includes(q)
-                      );
+                    else if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      setNodeSearchIdx((i) => Math.min(i + 1, Math.max(0, filteredSearchNodes.length - 1)));
+                    } else if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      setNodeSearchIdx((i) => Math.max(i - 1, 0));
+                    } else if (e.key === "Enter") {
+                      const hit = filteredSearchNodes[nodeSearchIdx] || filteredSearchNodes[0];
                       if (hit) {
-                        setSelectedIds([hit.id]);
-                        const rect = viewportRef.current?.getBoundingClientRect();
-                        if (rect) {
-                          const zoom = project.viewport.zoom;
-                          setProject((cur) => ({
-                            ...cur,
-                            viewport: {
-                              zoom,
-                              x: rect.width / 2 - (hit.x + hit.width / 2) * zoom,
-                              y: rect.height / 2 - (hit.y + hit.height / 2) * zoom,
-                            },
-                          }));
-                        }
+                        focusNodeById(hit.id);
                         setNodeSearchOpen(false);
                       }
                     }
                   }}
-                  placeholder="搜索节点标题、提示词或类型（回车跳转）..."
+                  placeholder="搜索节点标题、提示词或类型（↑↓ 选择，回车飞越）..."
                   className="w-full bg-transparent text-[12px] text-white placeholder:text-white/40 focus:outline-none"
                 />
                 <button
@@ -4138,53 +5754,45 @@ export function CanvasEditor() {
                   <X className="size-3.5" />
                 </button>
               </div>
-              <div className="max-h-[240px] space-y-1 overflow-y-auto p-1.5">
-                {project.nodes
-                  .filter((n) => {
-                    const q = nodeSearchQuery.trim().toLowerCase();
-                    if (!q) return true;
-                    return (
-                      n.title.toLowerCase().includes(q) ||
-                      (n.data.prompt || "").toLowerCase().includes(q) ||
-                      n.kind.toLowerCase().includes(q)
-                    );
-                  })
-                  .map((n) => (
+              <div className="max-h-[260px] space-y-1 overflow-y-auto p-1.5">
+                {filteredSearchNodes.length === 0 ? (
+                  <div className="py-5 text-center text-[11px] text-white/40">未找到匹配的节点</div>
+                ) : (
+                  filteredSearchNodes.map((n, i) => (
                     <button
                       key={n.id}
                       type="button"
+                      onMouseEnter={() => setNodeSearchIdx(i)}
                       onClick={() => {
-                        setSelectedIds([n.id]);
-                        const rect = viewportRef.current?.getBoundingClientRect();
-                        if (rect) {
-                          const zoom = project.viewport.zoom;
-                          setProject((cur) => ({
-                            ...cur,
-                            viewport: {
-                              zoom,
-                              x: rect.width / 2 - (n.x + n.width / 2) * zoom,
-                              y: rect.height / 2 - (n.y + n.height / 2) * zoom,
-                            },
-                          }));
-                        }
+                        focusNodeById(n.id);
                         setNodeSearchOpen(false);
                       }}
-                      className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left hover:bg-[#08b6dd1f]"
+                      className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${
+                        i === nodeSearchIdx ? "bg-[#08b6dd26] text-white" : "text-white/80 hover:bg-white/[0.06]"
+                      }`}
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         {renderKindIcon(n.kind)}
-                        <span className="truncate text-[12px] text-white">{n.title}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[12px] font-medium text-white">{n.title}</span>
+                          {n.data.prompt && (
+                            <span className="block truncate text-[10px] text-white/45">{n.data.prompt}</span>
+                          )}
+                        </span>
                       </span>
-                      <span className="shrink-0 text-[10px] text-white/45">{n.kind}</span>
+                      <span className="shrink-0 rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-white/50">
+                        {NODE_BLUEPRINTS[n.kind]?.title || n.kind}
+                      </span>
                     </button>
-                  ))}
+                  ))
+                )}
               </div>
             </div>
           )}
         </main>
 
         {/* RIGHT INSPECTOR PANEL (未选中节点时展示画布概览，选中节点时展示节点属性) */}
-        {inspectorOpen && !agentOpen && !taskDrawerOpen && (
+        {!immersiveMode && inspectorOpen && !agentOpen && !taskDrawerOpen && (
           <InspectorPanel
             node={primarySelectedNode}
             upstreamNodes={primaryUpstreamNodes}
@@ -4202,12 +5810,22 @@ export function CanvasEditor() {
             onSaveToAsset={handleSaveToAsset}
             onOpenSettings={() => setSettingsOpen(true)}
             onAutoLayout={handleAutoLayout}
+            onDisconnectUpstream={(nodeId, upstreamId) => {
+              pushHistory(projectRef.current);
+              setProject((cur) => ({
+                ...cur,
+                edges: cur.edges.filter(
+                  (e) => !(e.targetId === nodeId && e.sourceId === upstreamId)
+                ),
+              }));
+              showToast("已断开该上游连线");
+            }}
           />
         )}
 
         {/* RIGHT AI AGENT SIDEBAR */}
         <AgentSidebar
-          open={agentOpen}
+          open={!immersiveMode && agentOpen}
           onClose={() => setAgentOpen(false)}
           messages={agentMessages}
           busy={agentBusy}
@@ -4217,7 +5835,7 @@ export function CanvasEditor() {
 
         {/* RIGHT ASYNC TASK QUEUE DRAWER */}
         <TaskQueueDrawer
-          open={taskDrawerOpen}
+          open={!immersiveMode && taskDrawerOpen}
           jobs={jobs}
           onClose={() => setTaskDrawerOpen(false)}
           onRetryJob={(nodeId) => runSingleNode(nodeId, { force: true })}
@@ -4240,17 +5858,78 @@ export function CanvasEditor() {
         }}
       />
 
-      {/* RIGHT-CLICK CONTEXT MENU */}
+      {/* RIGHT-CLICK CONTEXT MENU（支持多选批量菜单 / 单节点菜单 / 全量 13 类节点画布菜单） */}
       {contextMenu && (
         <div
           style={{
-            left: Math.min(contextMenu.screenX, window.innerWidth - 210),
-            top: Math.min(contextMenu.screenY, window.innerHeight - 280),
+            left: Math.max(12, Math.min(contextMenu.screenX, window.innerWidth - 230)),
+            top: Math.max(12, Math.min(contextMenu.screenY, window.innerHeight - 380)),
           }}
-          className="fixed z-50 w-[196px] rounded-xl border border-white/15 bg-[#19191f] p-1.5 text-[12px] shadow-2xl"
+          className="animate-float-in fixed z-50 w-[216px] max-h-[75vh] overflow-y-auto rounded-xl border border-white/15 bg-[#16171d]/98 p-1.5 text-[12px] shadow-2xl backdrop-blur-xl"
           onClick={() => setContextMenu(null)}
         >
-          {contextMenu.nodeId ? (
+          {contextMenu.multiSelect && selectedIds.length > 1 ? (
+            <>
+              <div className="px-2.5 py-1 text-[10.5px] font-semibold text-[#09caf5]">
+                批量操作 ({selectedIds.length} 个选中节点)
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const targets = project.nodes.filter(
+                    (n) => selectedIds.includes(n.id) && n.kind !== "frame" && n.kind !== "note"
+                  );
+                  targets.forEach((n) => void runSingleNode(n.id, { force: true }));
+                  showToast(`已批量启动 ${targets.length} 个选中节点`);
+                }}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-white hover:bg-[#08b6dd26] hover:text-[#04caf6]"
+              >
+                <Play className="size-3.5" />
+                <span>批量运行所选节点</span>
+              </button>
+              <button
+                type="button"
+                onClick={groupSelectionIntoFrame}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-white hover:bg-white/10"
+              >
+                <Frame className="size-3.5 text-[#09caf5]" />
+                <span>编组为分组画框 (Cmd+G)</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveSelectionAsWorkflow}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-white hover:bg-white/10"
+              >
+                <PackagePlus className="size-3.5 text-[#09caf5]" />
+                <span>封装为可复用模板</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => copyNodesToClipboard(selectedIds)}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-white hover:bg-white/10"
+              >
+                <Copy className="size-3.5" />
+                <span>跨画布复制 (Cmd+C)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => duplicateNodes(selectedIds)}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-white hover:bg-white/10"
+              >
+                <Copy className="size-3.5" />
+                <span>就地复制副本 (Cmd+D)</span>
+              </button>
+              <div className="my-1 h-px bg-white/10" />
+              <button
+                type="button"
+                onClick={() => deleteNodes(selectedIds)}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-red-400 hover:bg-red-500/20"
+              >
+                <Trash2 className="size-3.5" />
+                <span>删除所选 ({selectedIds.length})</span>
+              </button>
+            </>
+          ) : contextMenu.nodeId ? (
             <>
               <button
                 type="button"
@@ -4267,6 +5946,30 @@ export function CanvasEditor() {
               >
                 <Sparkles className="size-3.5" />
                 <span>运行下游链路</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedIds([contextMenu.nodeId!]);
+                  setSlashMenuOpen(true);
+                  setSlashQuery("");
+                  setSlashIdx(0);
+                }}
+                className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-white hover:bg-white/10"
+              >
+                <span className="flex items-center gap-2">
+                  <Zap className="size-3.5 text-[#09caf5]" />
+                  <span>打开快捷魔法菜单</span>
+                </span>
+                <kbd className="rounded bg-white/10 px-1 font-mono text-[9.5px] text-white/55">/</kbd>
+              </button>
+              <button
+                type="button"
+                onClick={() => copyNodesToClipboard([contextMenu.nodeId!])}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-white hover:bg-white/10"
+              >
+                <Copy className="size-3.5" />
+                <span>跨画布复制 (Cmd+C)</span>
               </button>
               <button
                 type="button"
@@ -4287,7 +5990,7 @@ export function CanvasEditor() {
                 <EyeOff className="size-3.5" />
                 <span>禁用 / 恢复节点</span>
               </button>
-              {/* 方案 A2：节点右键 1~5 星作品评级 */}
+              {/* 节点右键 1~5 星作品评级 */}
               <div
                 onClick={(e) => e.stopPropagation()}
                 className="mt-1 flex items-center justify-between rounded-lg bg-white/[0.04] px-2.5 py-1.5"
@@ -4341,20 +6044,42 @@ export function CanvasEditor() {
           ) : (
             <>
               <div className="px-2.5 py-1 text-[10px] font-medium text-white/40">在此处添加节点</div>
-              {(["text", "script", "image", "video", "threeD", "audio", "smartEdit", "note"] as NodeKind[]).map(
-                (k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => addNodeAt(k, contextMenu.worldX, contextMenu.worldY)}
-                    className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-white/90 hover:bg-white/10"
-                  >
-                    {renderKindIcon(k)}
-                    <span>{NODE_BLUEPRINTS[k].title}</span>
-                  </button>
-                )
-              )}
+              {(
+                [
+                  { cat: "创意剧本", kinds: ["text", "script"] },
+                  { cat: "视觉生成", kinds: ["image", "video", "asset", "relight", "multiAngle", "comfy"] },
+                  { cat: "音频与剪辑", kinds: ["audio", "smartEdit"] },
+                  { cat: "导演与协作", kinds: ["threeD", "frame", "note"] },
+                ] as Array<{ cat: string; kinds: NodeKind[] }>
+              ).map((group) => (
+                <div key={group.cat}>
+                  <div className="px-2.5 pb-0.5 pt-1.5 text-[10px] font-semibold text-[#09caf5]/80">
+                    {group.cat}
+                  </div>
+                  {group.kinds.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => addNodeAt(k, contextMenu.worldX, contextMenu.worldY)}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-white/90 hover:bg-white/10"
+                >
+                  {renderKindIcon(k)}
+                  <span>{NODE_BLUEPRINTS[k].title}</span>
+                </button>
+                  ))}
+                </div>
+              ))}
               <div className="my-1 h-px bg-white/10" />
+              <button
+                type="button"
+                onClick={() => {
+                  pasteFromClipboard();
+                }}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-white/85 hover:bg-white/10"
+              >
+                <Copy className="size-3.5 text-white/60" />
+                <span>粘贴已复制节点 (Cmd+V)</span>
+              </button>
               <button
                 type="button"
                 onClick={handleAutoLayout}
@@ -4368,14 +6093,14 @@ export function CanvasEditor() {
         </div>
       )}
 
-      {/* DOUBLE-CLICK / WIRE-DROP / PLUS-BUTTON QUICK NODE SEARCH PALETTE */}
+      {/* DOUBLE-CLICK / WIRE-DROP / PLUS-BUTTON QUICK NODE SEARCH PALETTE (全键盘 ↑↓/Enter 支持) */}
       {quickPalette && (
         <div
           style={{
             left: Math.max(16, Math.min(quickPalette.screenX, window.innerWidth - 310)),
             top: Math.max(68, Math.min(quickPalette.screenY, window.innerHeight - 360)),
           }}
-          className="fixed z-50 w-[268px] overflow-hidden rounded-2xl border border-white/15 bg-[#18181e] shadow-2xl"
+          className="animate-float-in fixed z-50 w-[280px] overflow-hidden rounded-2xl border border-white/15 bg-[#16171d]/98 shadow-2xl backdrop-blur-xl"
         >
           <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2">
             <Sparkles className="size-3.5 text-[#09caf5]" />
@@ -4383,13 +6108,39 @@ export function CanvasEditor() {
               autoFocus
               type="text"
               value={quickSearch}
-              onChange={(e) => setQuickSearch(e.target.value)}
+              onChange={(e) => {
+                setQuickSearch(e.target.value);
+                setQuickPaletteIdx(0);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setQuickPalette(null);
+                else if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setQuickPaletteIdx((i) => Math.min(i + 1, Math.max(0, filteredQuickNodes.length - 1)));
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setQuickPaletteIdx((i) => Math.max(i - 1, 0));
+                } else if (e.key === "Enter") {
+                  const bp = filteredQuickNodes[quickPaletteIdx] || filteredQuickNodes[0];
+                  if (bp) {
+                    addNodeAt(
+                      bp.kind,
+                      quickPalette.worldX,
+                      quickPalette.worldY - 40,
+                      undefined,
+                      quickPalette.fromPort,
+                      quickPalette.connectTo
+                    );
+                    setQuickPalette(null);
+                  }
+                }
+              }}
               placeholder={
                 quickPalette.direction === "upstream"
-                  ? "添加上游上下文节点并连接..."
+                  ? "选择上游节点并自动连线 (回车确认)..."
                   : quickPalette.filterType
-                  ? "选择兼容的下游节点自动连接..."
-                  : "搜索并添加画布节点..."
+                  ? "选择下游节点并自动连线 (回车确认)..."
+                  : "搜索并添加画布节点 (↑↓/回车)..."
               }
               className="w-full bg-transparent text-[12px] text-white placeholder:text-white/40 focus:outline-none"
             />
@@ -4402,69 +6153,222 @@ export function CanvasEditor() {
               <X className="size-3.5" />
             </button>
           </div>
-          <div className="max-h-[250px] space-y-1 overflow-y-auto p-1.5">
-            {filteredQuickNodes.map((bp) => (
-              <button
-                key={bp.kind}
-                type="button"
-                onClick={() => {
-                  addNodeAt(
-                    bp.kind,
-                    quickPalette.worldX,
-                    quickPalette.worldY - 40,
-                    undefined,
-                    quickPalette.fromPort,
-                    quickPalette.connectTo
-                  );
-                  setQuickPalette(null);
-                }}
-                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-[#08b6dd1f]"
-              >
-                {renderKindIcon(bp.kind)}
-                <div className="min-w-0 flex-1">
-                  <div className="text-[12px] font-medium text-white">{bp.title}</div>
-                  <div className="truncate text-[10px] text-white/50">{bp.description}</div>
-                </div>
-              </button>
-            ))}
+          <div className="max-h-[260px] space-y-1 overflow-y-auto p-1.5">
+            {filteredQuickNodes.length === 0 ? (
+              <div className="py-5 text-center text-[11px] text-white/40">无兼容节点</div>
+            ) : (
+              filteredQuickNodes.map((bp, i) => (
+                <button
+                  key={bp.kind}
+                  type="button"
+                  onMouseEnter={() => setQuickPaletteIdx(i)}
+                  onClick={() => {
+                    addNodeAt(
+                      bp.kind,
+                      quickPalette.worldX,
+                      quickPalette.worldY - 40,
+                      undefined,
+                      quickPalette.fromPort,
+                      quickPalette.connectTo
+                    );
+                    setQuickPalette(null);
+                  }}
+                  className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors ${
+                    i === quickPaletteIdx ? "bg-[#08b6dd26] text-white" : "hover:bg-white/[0.06]"
+                  }`}
+                >
+                  {renderKindIcon(bp.kind)}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[12px] font-medium text-white">{bp.title}</div>
+                    <div className="truncate text-[10px] text-white/50">{bp.description}</div>
+                  </div>
+                </button>
+              ))
+            )}
           </div>
         </div>
       )}
 
-      {/* IMAGE LIGHTBOX */}
-      {lightbox && (
+      {/* MOMO 风格 Cmd/Ctrl+K SPOTLIGHT 全局命令面板（同时搜索节点与工作流模板） */}
+      {spotlightOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-6 backdrop-blur-xs"
-          onClick={() => setLightbox(null)}
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/55 pt-[12vh] backdrop-blur-xs"
+          onClick={() => setSpotlightOpen(false)}
         >
           <div
-            className="relative max-w-4xl overflow-hidden rounded-2xl border border-white/15 bg-[#141417] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
+            className="animate-float-in w-[min(480px,calc(100%-32px))] overflow-hidden rounded-2xl border border-[#09caf5]/40 bg-[#15161d]/98 shadow-[0_28px_72px_rgba(0,0,0,0.85)] backdrop-blur-xl"
           >
-            <img src={lightbox.url} alt={lightbox.title} className="max-h-[78vh] w-auto" />
-            <div className="flex items-center justify-between px-4 py-3 text-[13px]">
-              <span className="font-medium text-white">{lightbox.title}</span>
-              <div className="flex items-center gap-2">
-                <a
-                  href={lightbox.url}
-                  download={`${lightbox.title}.png`}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#09caf5] px-3 py-1.5 text-[12px] font-semibold text-[#04202f]"
-                >
-                  <Download className="size-3.5" />
-                  <span>下载原图</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setLightbox(null)}
-                  className="cursor-pointer rounded-lg bg-white/10 px-3 py-1.5 text-[12px] text-white hover:bg-white/20"
-                >
-                  关闭
-                </button>
-              </div>
+            <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-3">
+              <Sparkles className="size-4 text-[#09caf5]" />
+              <input
+                autoFocus
+                type="text"
+                value={spotlightQuery}
+                onChange={(e) => {
+                  setSpotlightQuery(e.target.value);
+                  setSpotlightIdx(0);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setSpotlightOpen(false);
+                  else if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    setSpotlightIdx((i) => Math.min(i + 1, Math.max(0, spotlightItems.length - 1)));
+                  } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setSpotlightIdx((i) => Math.max(i - 1, 0));
+                  } else if (e.key === "Enter") {
+                    const item = spotlightItems[spotlightIdx] || spotlightItems[0];
+                    if (!item) return;
+                    if (item.type === "node") {
+                      const rect = viewportRef.current?.getBoundingClientRect();
+                      const w = screenToWorld(
+                        rect ? rect.left + rect.width * 0.5 : 500,
+                        rect ? rect.top + rect.height * 0.45 : 300
+                      );
+                      const bp = NODE_BLUEPRINTS[item.kind];
+                      addNodeAt(item.kind, w.x - bp.width / 2, w.y - bp.height / 2);
+                    } else if (item.type === "customTpl") {
+                      handleInsertCustomWorkflow(item.workflow);
+                    } else {
+                      pushHistory(projectRef.current);
+                      setProject(item.template.build());
+                      setSelectedIds([]);
+                      showToast(`已加载「${item.template.name}」工作流模板`);
+                    }
+                    setSpotlightOpen(false);
+                  }
+                }}
+                placeholder="Spotlight：搜索节点或工作流模板（↑↓ 选择，回车插入）..."
+                className="w-full bg-transparent text-[13px] text-white placeholder:text-white/40 focus:outline-none"
+              />
+              <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white/55">Esc</kbd>
+            </div>
+            <div className="max-h-[340px] space-y-1 overflow-y-auto p-2">
+              {spotlightItems.length === 0 ? (
+                <div className="py-8 text-center text-[12px] text-white/40">没有匹配的节点或模板</div>
+              ) : (
+                spotlightItems.map((it, i) => (
+                  <button
+                    key={it.id}
+                    type="button"
+                    onMouseEnter={() => setSpotlightIdx(i)}
+                    onClick={() => {
+                      if (it.type === "node") {
+                        const rect = viewportRef.current?.getBoundingClientRect();
+                        const w = screenToWorld(
+                          rect ? rect.left + rect.width * 0.5 : 500,
+                          rect ? rect.top + rect.height * 0.45 : 300
+                        );
+                        const bp = NODE_BLUEPRINTS[it.kind];
+                        addNodeAt(it.kind, w.x - bp.width / 2, w.y - bp.height / 2);
+                      } else if (it.type === "customTpl") {
+                        handleInsertCustomWorkflow(it.workflow);
+                      } else {
+                        pushHistory(projectRef.current);
+                        setProject(it.template.build());
+                        setSelectedIds([]);
+                        showToast(`已加载「${it.template.name}」工作流模板`);
+                      }
+                      setSpotlightOpen(false);
+                    }}
+                    className={`flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left transition-colors ${
+                      i === spotlightIdx ? "bg-[#08b6dd26] text-white" : "hover:bg-white/[0.05]"
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/[0.06]">
+                        {it.type === "node" ? (
+                          renderKindIcon(it.kind)
+                        ) : (
+                          <Workflow className="size-4 text-[#09caf5]" />
+                        )}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="truncate text-[12.5px] font-medium text-white">{it.title}</div>
+                        <div className="truncate text-[10.5px] text-white/48">{it.subtitle}</div>
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-md bg-white/[0.07] px-1.5 py-0.5 text-[10px] text-white/60">
+                      {it.badge}
+                    </span>
+                  </button>
+                ))
+              )}
             </div>
           </div>
         </div>
       )}
+
+      {/* LIBTV 风格 `/` 选中节点斜杠魔法菜单 */}
+      {slashMenuOpen && primarySelectedNode && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 pt-[16vh] backdrop-blur-xs"
+          onClick={() => setSlashMenuOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-float-in w-[min(420px,calc(100%-32px))] overflow-hidden rounded-2xl border border-[#09caf5]/45 bg-[#15161d]/98 shadow-2xl backdrop-blur-xl"
+          >
+            <div className="flex items-center gap-2 border-b border-white/10 px-3.5 py-2.5">
+              <Zap className="size-4 text-[#09caf5]" />
+              <input
+                autoFocus
+                type="text"
+                value={slashQuery}
+                onChange={(e) => {
+                  setSlashQuery(e.target.value);
+                  setSlashIdx(0);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setSlashMenuOpen(false);
+                  else if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    setSlashIdx((i) => Math.min(i + 1, Math.max(0, slashMagicActions.length - 1)));
+                  } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setSlashIdx((i) => Math.max(i - 1, 0));
+                  } else if (e.key === "Enter") {
+                    const hit = slashMagicActions[slashIdx] || slashMagicActions[0];
+                    if (hit) {
+                      setSlashMenuOpen(false);
+                      void handleFloatingAction(hit.action, primarySelectedNode);
+                    }
+                  }
+                }}
+                placeholder={`针对「${primarySelectedNode.title}」执行快捷魔法动作...`}
+                className="w-full bg-transparent text-[12.5px] text-white placeholder:text-white/40 focus:outline-none"
+              />
+              <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white/55">/</kbd>
+            </div>
+            <div className="max-h-[280px] space-y-1 overflow-y-auto p-2">
+              {slashMagicActions.map((act, i) => (
+                <button
+                  key={act.id}
+                  type="button"
+                  onMouseEnter={() => setSlashIdx(i)}
+                  onClick={() => {
+                    setSlashMenuOpen(false);
+                    void handleFloatingAction(act.action, primarySelectedNode);
+                  }}
+                  className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors ${
+                    i === slashIdx ? "bg-[#08b6dd26] text-white" : "hover:bg-white/[0.05]"
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="text-[12px] font-medium text-white">{act.label}</div>
+                    <div className="truncate text-[10.5px] text-white/50">{act.desc}</div>
+                  </div>
+                  <span className="shrink-0 text-[10px] text-[#09caf5]">回车执行</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* BEFORE/AFTER COMPARE IMAGE LIGHTBOX (MOMO 风格对比滑块灯箱) */}
+      <CompareLightbox lightbox={lightbox} onClose={() => setLightbox(null)} />
 
       {/* KEYBOARD SHORTCUTS MODAL */}
       {shortcutsOpen && (
@@ -4473,11 +6377,11 @@ export function CanvasEditor() {
           onClick={() => setShortcutsOpen(false)}
         >
           <div
-            className="w-full max-w-[420px] rounded-2xl border border-white/15 bg-[#17171c] p-5 shadow-2xl"
+            className="animate-float-in w-full max-w-[460px] rounded-2xl border border-white/15 bg-[#16171d] p-5 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-[15px] font-semibold text-white">画布快捷键</h3>
+              <h3 className="text-[15px] font-semibold text-white">画布快捷键与手势指南</h3>
               <button
                 type="button"
                 aria-label="关闭画布快捷键指南"
@@ -4487,27 +6391,31 @@ export function CanvasEditor() {
                 <X className="size-4" />
               </button>
             </div>
-            <div className="mt-4 space-y-2 text-[12px]">
+            <div className="mt-4 max-h-[65vh] space-y-1.5 overflow-y-auto pr-1 text-[12px]">
               {[
-                ["V / H", "切换选择工具 / 抓手平移工具"],
-                ["空格 + 拖拽", "临时平移画布"],
-                ["Ctrl/Cmd + 滚轮", "以指针为中心缩放画布"],
-                ["Alt + 拖拽节点", "快速复制并拖拽新节点"],
-                ["Ctrl/Cmd + F", "搜索并定位画布节点"],
-                ["双击空白处", "唤出快速节点搜索面板"],
-                ["拖出输出端口到空白处", "智能筛选兼容下游节点并连线"],
-                ["Cmd/Ctrl + Z / Shift+Z", "撤销 / 重做"],
-                ["Cmd/Ctrl + D / C / V", "复制节点"],
-                ["Cmd/Ctrl + G", "将选中节点编组为分组画框"],
-                ["F", "自适应聚焦全部节点"],
+                ["Cmd/Ctrl + K", "Spotlight 搜索节点与工作流模板"],
+                ["/", "选中节点呼出 LibTV 快捷魔法菜单"],
+                ["Tab", "沉浸专注模式（隐藏全部侧栏与顶栏）"],
+                ["拖近另一节点", "MOMO 风格贴近自动连线（≤90px 松手即连）"],
+                ["拖线落到目标节点身上", "强吸附自动接入匹配端口（支持反向拖输入口）"],
+                ["悬停连线中点", "浮出剪刀钮 ✂ 一键剪断连线"],
+                ["拖入/粘贴本地媒体", "拖放图片/视频/音频或 Cmd+V 粘贴截图直建节点"],
+                ["V / H / 空格+拖拽", "选择工具 / 抓手工具 / 临时平移画布"],
+                ["Ctrl/Cmd + 滚轮", "以指针为中心平滑缩放画布"],
+                ["Alt + 拖拽节点", "原地快速复制并拖拽新节点"],
+                ["Ctrl/Cmd + F", "搜索并飞越定位画布节点"],
+                ["Cmd/Ctrl + A / C / V / D", "全选 / 跨画布复制粘贴（保留连线）/ 复制"],
+                ["Cmd/Ctrl + G / A", "编组画框 / 一键对齐多选节点"],
+                ["F / Shift + 2", "适应全局视野 / 聚焦当前选中节点"],
+                ["Cmd/Ctrl + Z / Y", "撤销 / 重做（含清空画布恢复）"],
                 ["Delete / Backspace", "删除选中的节点或连线"],
               ].map(([k, desc]) => (
                 <div
                   key={k}
-                  className="flex items-center justify-between rounded-lg bg-white/[0.04] px-3 py-1.5"
+                  className="flex items-center justify-between gap-3 rounded-lg bg-white/[0.04] px-3 py-1.5"
                 >
                   <span className="text-white/75">{desc}</span>
-                  <kbd className="rounded bg-white/10 px-2 py-0.5 font-mono text-[11px] text-[#09caf5]">
+                  <kbd className="shrink-0 rounded bg-white/10 px-2 py-0.5 font-mono text-[10.5px] text-[#09caf5]">
                     {k}
                   </kbd>
                 </div>
@@ -4519,10 +6427,11 @@ export function CanvasEditor() {
 
       {/* Toast（顶部居中，绝不与底部指令台或控制栏重叠） */}
       {toastMsg && (
-        <div className="pointer-events-none fixed left-1/2 top-[72px] z-50 -translate-x-1/2 rounded-full border border-[#04caf6]/40 bg-[#1b1c22]/95 px-4 py-2 text-[12px] text-white shadow-2xl backdrop-blur-md">
+        <div className="pointer-events-none fixed left-1/2 top-[68px] z-50 -translate-x-1/2 rounded-full border border-[#04caf6]/40 bg-[#181920]/96 px-4 py-2 text-[12px] text-white shadow-2xl backdrop-blur-md">
           {toastMsg}
         </div>
       )}
     </div>
   );
 }
+

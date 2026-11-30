@@ -6,16 +6,20 @@ import {
   BookmarkPlus,
   Camera,
   Clapperboard,
+  Columns2,
   Compass,
   Download,
   Film,
   Grid2x2,
   Maximize2,
+  MessageSquareText,
+  Music,
   ScanFace,
   Sparkles,
   Subtitles,
   Sun,
   Video,
+  Wand2,
 } from "lucide-react";
 import { CanvasNode } from "@/types/canvas";
 
@@ -35,20 +39,37 @@ export type FloatingActionType =
   | "splitGrid"
   | "panorama"
   | "saveAsset"
-  | "fullscreen";
+  | "fullscreen"
+  | "compare"
+  | "textPolish"
+  | "textToVideo"
+  | "textToAudio";
 
 interface FloatingNodeToolbarProps {
   node: CanvasNode;
   busyAction: string | null;
+  hasCompareSource?: boolean;
+  omnibarDismissed?: boolean;
+  onToggleOmnibar?: () => void;
   onAction: (action: FloatingActionType, node: CanvasNode) => void;
 }
 
 export function FloatingNodeToolbar({
   node,
   busyAction,
+  hasCompareSource = false,
+  omnibarDismissed = false,
+  onToggleOmnibar,
   onAction,
 }: FloatingNodeToolbarProps) {
-  if (node.kind !== "video" && node.kind !== "image" && node.kind !== "asset") {
+  const isMediaKind =
+    node.kind === "video" ||
+    node.kind === "image" ||
+    node.kind === "asset" ||
+    node.kind === "relight" ||
+    node.kind === "multiAngle";
+
+  if (!isMediaKind && node.kind !== "text") {
     return null;
   }
 
@@ -59,14 +80,47 @@ export function FloatingNodeToolbar({
         node.data.uploadedUrl;
 
   const btnCls =
-    "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2 text-[11px] font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-45";
+    "pointer-events-auto inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2 text-[11px] font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40";
 
   return (
     <div
       onPointerDown={(e) => e.stopPropagation()}
-      className="pointer-events-auto flex items-center gap-0.5 rounded-2xl border border-white/15 bg-[#18191e]/95 px-2 py-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.65)] backdrop-blur-md"
+      className="animate-float-in pointer-events-none flex items-center gap-0.5 rounded-2xl border border-white/15 bg-[#16171d]/95 px-2 py-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl"
     >
-      {node.kind === "video" ? (
+      {node.kind === "text" ? (
+        <>
+          <button
+            type="button"
+            disabled={Boolean(busyAction)}
+            onClick={() => onAction("textPolish", node)}
+            className={btnCls}
+            title="AI 智能润色提示词"
+          >
+            <Wand2 className="size-3.5 text-violet-300" />
+            <span>AI 润色</span>
+          </button>
+          <button
+            type="button"
+            disabled={Boolean(busyAction)}
+            onClick={() => onAction("textToVideo", node)}
+            className={btnCls}
+            title="从该提示词快速派生视频节点并连线"
+          >
+            <Video className="size-3.5 text-emerald-400" />
+            <span>派生视频</span>
+          </button>
+          <button
+            type="button"
+            disabled={Boolean(busyAction)}
+            onClick={() => onAction("textToAudio", node)}
+            className={btnCls}
+            title="从该提示词快速派生配乐/配音节点"
+          >
+            <Music className="size-3.5 text-amber-300" />
+            <span>派生音频</span>
+          </button>
+        </>
+      ) : node.kind === "video" ? (
         <>
           <button
             type="button"
@@ -76,7 +130,7 @@ export function FloatingNodeToolbar({
             title="基于当前视频创建动作捕捉/姿态驱动节点"
           >
             <ScanFace className="size-3.5 text-[#09caf5]" />
-            <span>深度动作捕捉</span>
+            <span>动作捕捉</span>
           </button>
           <span className="h-3.5 w-px bg-white/10" />
           <button
@@ -107,7 +161,7 @@ export function FloatingNodeToolbar({
             title="沿用首帧与提示词派生重拍镜头"
           >
             <Clapperboard className="size-3.5 text-emerald-400" />
-            <span>片段重拍</span>
+            <span>重拍</span>
           </button>
           <button
             type="button"
@@ -159,7 +213,7 @@ export function FloatingNodeToolbar({
             title="高清细节增强重绘"
           >
             <Sparkles className="size-3.5 text-amber-300" />
-            <span>高清</span>
+            <span>4K高清</span>
           </button>
           <button
             type="button"
@@ -187,7 +241,7 @@ export function FloatingNodeToolbar({
             title="连接电影打光精修节点"
           >
             <Sun className="size-3.5 text-amber-400" />
-            <span>电影打光</span>
+            <span>打光</span>
           </button>
           <button
             type="button"
@@ -216,7 +270,7 @@ export function FloatingNodeToolbar({
               title="沉淀为角色/素材资产"
             >
               <BookmarkPlus className="size-3.5 text-teal-300" />
-              <span>存为角色</span>
+              <span>存角色</span>
             </button>
           )}
         </>
@@ -225,11 +279,23 @@ export function FloatingNodeToolbar({
       {mediaUrl && (
         <>
           <span className="h-3.5 w-px bg-white/10" />
+          {node.kind !== "video" && hasCompareSource && (
+            <button
+              type="button"
+              onClick={() => onAction("compare", node)}
+              title="拖动分割线对比原图 / 上一版本"
+              className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-[#09caf5]/15 px-2 text-[11px] font-medium text-[#09caf5] hover:bg-[#09caf5]/25"
+            >
+              <Columns2 className="size-3.5" />
+              <span>对比</span>
+            </button>
+          )}
           <a
             href={mediaUrl}
             download={`${node.title}.${node.kind === "video" ? "mp4" : "png"}`}
             title="下载媒体文件"
-            className="inline-flex size-7 items-center justify-center rounded-lg text-white/75 hover:bg-white/10 hover:text-white"
+            aria-label="下载媒体文件"
+            className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-white/75 hover:bg-white/10 hover:text-white"
           >
             <Download className="size-3.5" />
           </a>
@@ -238,13 +304,34 @@ export function FloatingNodeToolbar({
               type="button"
               onClick={() => onAction("fullscreen", node)}
               title="放大全屏预览"
-              className="inline-flex size-7 cursor-pointer items-center justify-center rounded-lg text-white/75 hover:bg-white/10 hover:text-white"
+              aria-label="放大全屏预览"
+              className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/75 hover:bg-white/10 hover:text-white"
             >
               <Maximize2 className="size-3.5" />
             </button>
           )}
         </>
       )}
+
+      {onToggleOmnibar && node.kind !== "asset" && (
+        <>
+          <span className="h-3.5 w-px bg-white/10" />
+          <button
+            type="button"
+            onClick={onToggleOmnibar}
+            title={omnibarDismissed ? "展开节点指令框" : "收起节点指令框"}
+            className={`inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2 text-[11px] font-medium transition-colors ${
+              omnibarDismissed
+                ? "bg-[#09caf5]/20 text-[#09caf5] hover:bg-[#09caf5]/30"
+                : "text-white/60 hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            <MessageSquareText className="size-3.5" />
+            <span>{omnibarDismissed ? "指令框" : "收起"}</span>
+          </button>
+        </>
+      )}
     </div>
   );
 }
+

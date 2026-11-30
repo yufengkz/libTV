@@ -133,6 +133,7 @@ export const apiClient = {
       providerId?: string;
       model?: string;
       aspectRatio?: string;
+      resolution?: string;
       count?: number;
       referenceImages?: string[];
     },
@@ -154,6 +155,7 @@ export const apiClient = {
       providerId?: string;
       model?: string;
       duration?: number;
+      resolution?: string;
       aspectRatio?: string;
       firstFrameUrl?: string;
       tailFrameUrl?: string;

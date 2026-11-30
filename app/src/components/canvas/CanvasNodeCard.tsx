@@ -1,9 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   BookmarkPlus,
   Box,
+  Boxes,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -17,6 +18,7 @@ import {
   Grid2x2,
   Image as ImageIcon,
   Layers,
+  Link2,
   Lock,
   Music,
   Play,
@@ -35,6 +37,7 @@ import {
   Video,
   Wand2,
   Workflow,
+  X,
 } from "lucide-react";
 import {
   AppConfig,
@@ -64,6 +67,7 @@ import { ComfyNodeContent } from "./ComfyNodeContent";
 interface CanvasNodeCardProps {
   node: CanvasNode;
   selected: boolean;
+  upstreamNodes?: CanvasNode[];
   upstreamPrompt?: string;
   upstreamImages: string[];
   connectedVideoNodes: CanvasNode[];
@@ -71,6 +75,8 @@ interface CanvasNodeCardProps {
   hasConnectedAudio: boolean;
   projectName?: string;
   appConfig?: AppConfig | null;
+  proximityHighlight?: boolean;
+  wireTargetHighlight?: boolean;
   isConnectingFromPort: { nodeId: string; portId: string; type: NodePort["type"]; dir: "out" | "in" } | null;
   onPointerDownNode: (e: React.PointerEvent, nodeId: string) => void;
   onResizeFramePointerDown: (e: React.PointerEvent, nodeId: string) => void;
@@ -84,14 +90,22 @@ interface CanvasNodeCardProps {
   onDeleteNode: (nodeId: string) => void;
   onSaveToAsset: (node: CanvasNode) => void;
   onExpandStoryboard: (node: CanvasNode) => void;
+  onExtractAssets?: (node: CanvasNode) => void;
   onLightboxImage: (url: string, title: string) => void;
   onSplitGridImage?: (node: CanvasNode, grid: 2 | 3) => void;
   onExtendVideoLastFrame?: (node: CanvasNode) => void;
   onQuickDeriveFromText?: (node: CanvasNode, target: "video" | "audio" | "reverse") => void;
   onQuickAddAround?: (e: React.MouseEvent, node: CanvasNode, side: "left" | "right") => void;
+  /** 剧本节点：按「台词：角色（情绪）：内容」自动拆配音轨（一人一条 audio 节点） */
+  onExtractVoice?: (node: CanvasNode) => void;
+  /** 双击节点主体时展开指令框（单击选中不再自动弹出，避免遮挡画布） */
+  onRequestOmnibar?: (nodeId: string) => void;
   onOpenSettings?: () => void;
   onSelectNode?: (nodeId: string) => void;
+  onFocusNode?: (nodeId: string) => void;
   onNotify?: (msg: string) => void;
+  /** 画布缩放比例，用于让端口在小比例下放大到仍可点中 */
+  zoom?: number;
 }
 
 const NODE_META_COLORS: Record<CanvasNode["kind"], string> = {
@@ -113,6 +127,7 @@ const NODE_META_COLORS: Record<CanvasNode["kind"], string> = {
 export function CanvasNodeCard({
   node,
   selected,
+  upstreamNodes = [],
   upstreamPrompt,
   upstreamImages,
   connectedVideoNodes,
@@ -120,6 +135,8 @@ export function CanvasNodeCard({
   hasConnectedAudio,
   projectName,
   appConfig,
+  proximityHighlight = false,
+  wireTargetHighlight = false,
   isConnectingFromPort,
   onPointerDownNode,
   onResizeFramePointerDown,
@@ -133,15 +150,27 @@ export function CanvasNodeCard({
   onDeleteNode,
   onSaveToAsset,
   onExpandStoryboard,
+  onExtractAssets,
+  onExtractVoice,
   onLightboxImage,
   onSplitGridImage,
   onExtendVideoLastFrame,
   onQuickDeriveFromText,
   onQuickAddAround,
+  onRequestOmnibar,
   onOpenSettings,
   onSelectNode,
+  onFocusNode,
   onNotify,
+  zoom = 1,
 }: CanvasNodeCardProps) {
+  // 标题默认只当拖拽把手，双击才进入编辑态（避免想拖节点时误选中文字）
+  const [titleEditing, setTitleEditing] = useState(false);
+
+  // 端口在小缩放比例下按比例放大（上限 1.7 倍，避免相邻端口互相盖住），
+  // 否则 25% 自适应视图下 16px 的端口只剩 4px，几乎不可能精确命中
+  const portScale = Math.min(2.2, Math.max(1, 1 / Math.max(0.2, zoom)));
+  const [upstreamPopOpen, setUpstreamPopOpen] = useState(false);
   const accent = NODE_META_COLORS[node.kind];
 
   // Frame / Group Container Node（仅标题栏与缩放角响应指针，内部空白穿透方便框选子节点）
@@ -380,20 +409,35 @@ export function CanvasNodeCard({
       data-node-id={node.id}
       onPointerDown={(e) => onPointerDownNode(e, node.id)}
       onContextMenu={(e) => onContextMenuNode(e, node.id)}
+      onDoubleClick={(e) => {
+        const t = e.target as HTMLElement;
+        if (t.closest("input, textarea, button, select, [contenteditable='true']")) return;
+        e.stopPropagation();
+        onRequestOmnibar?.(node.id);
+      }}
       style={{
         left: node.x,
         top: node.y,
         width: node.width,
       }}
-      className={`group/card absolute z-10 flex flex-col rounded-[14px] border bg-[#171717]/95 shadow-[0_14px_34px_rgba(0,0,0,0.55)] backdrop-blur-md transition-shadow select-none ${
+      className={`group/card absolute z-10 flex flex-col rounded-[14px] border bg-[#16171c] shadow-[0_2px_6px_rgba(0,0,0,0.35),0_14px_34px_rgba(0,0,0,0.55)] transition-[border-color,box-shadow] duration-150 select-none ${
         isRunning
-          ? "node-running-glow border-[#04caf6]"
+          ? "node-running-glow node-running-shimmer border-[#04caf6]"
           : selected
-          ? "border-[#04caf6] ring-2 ring-[#04caf6]/30"
-          : "border-white/[0.11] hover:border-white/25"
-      } ${node.muted ? "opacity-55" : ""}`}
+          ? "border-[#04caf6]/90 ring-2 ring-[#04caf6]/25"
+          : "border-white/[0.09] hover:border-white/22"
+      } ${proximityHighlight ? "node-proximity-target" : ""} ${
+        wireTargetHighlight ? "node-wire-target border-[#09caf5]" : ""
+      } ${node.muted ? "opacity-50 grayscale-[35%]" : ""}`}
     >
-      {/* 方案 A1：节点左右 + 快捷添加上下游按钮 */}
+      {/* 贴近自动连线 / 拖线强吸附提示胶囊 */}
+      {(proximityHighlight || wireTargetHighlight) && (
+        <div className="pointer-events-none absolute -top-7 left-1/2 z-40 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#09caf5]/60 bg-[#09caf5]/20 px-2.5 py-0.5 text-[10px] font-semibold text-[#7ae8ff] shadow-lg">
+          {wireTargetHighlight ? "松手吸附连线" : "松手贴近自动连线"}
+        </div>
+      )}
+
+      {/* 节点左右 + 快捷添加上下游按钮 */}
       {onQuickAddAround && node.inputs.length > 0 && (
         <button
           type="button"
@@ -404,7 +448,7 @@ export function CanvasNodeCard({
             e.stopPropagation();
             onQuickAddAround(e, node, "left");
           }}
-          className={`absolute -left-10 top-1/2 z-30 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-[#1c1d24]/95 text-white/80 shadow-lg transition-all hover:scale-110 hover:border-[#09caf5] hover:bg-[#09caf5] hover:text-[#04202f] ${
+          className={`absolute -left-10 top-1/2 z-30 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-[#1c1d24] text-white/80 shadow-lg transition-all hover:scale-110 hover:border-[#09caf5] hover:bg-[#09caf5] hover:text-[#04202f] ${
             selected ? "opacity-95" : "opacity-0 group-hover/card:opacity-95"
           }`}
         >
@@ -421,7 +465,7 @@ export function CanvasNodeCard({
             e.stopPropagation();
             onQuickAddAround(e, node, "right");
           }}
-          className={`absolute -right-10 top-1/2 z-30 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-[#1c1d24]/95 text-white/80 shadow-lg transition-all hover:scale-110 hover:border-[#09caf5] hover:bg-[#09caf5] hover:text-[#04202f] ${
+          className={`absolute -right-10 top-1/2 z-30 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-[#1c1d24] text-white/80 shadow-lg transition-all hover:scale-110 hover:border-[#09caf5] hover:bg-[#09caf5] hover:text-[#04202f] ${
             selected ? "opacity-95" : "opacity-0 group-hover/card:opacity-95"
           }`}
         >
@@ -429,52 +473,177 @@ export function CanvasNodeCard({
         </button>
       )}
 
-      {/* Header Bar */}
-      <div className="flex items-center justify-between gap-2 rounded-t-[13px] border-b border-white/[0.08] bg-[#1e1e21] px-3 py-2 cursor-grab active:cursor-grabbing">
-        <div className="flex min-w-0 items-center gap-2">
+      {/* 顶部细微类型色条（选中或运行时亮起） */}
+      <div
+        className="pointer-events-none absolute inset-x-3 top-0 h-[2px] rounded-b-full transition-opacity"
+        style={{
+          backgroundColor: accent,
+          opacity: selected || isRunning ? 0.9 : 0.25,
+        }}
+      />
+
+      {/* Header Bar（低噪设计：标题宽敞清晰，次要动作悬停显现，借鉴 MOMO 7.5） */}
+      <div className="relative flex items-center justify-between gap-1.5 rounded-t-[13px] border-b border-white/[0.07] bg-[#1c1d22] px-3 py-2 cursor-grab active:cursor-grabbing">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           {renderIcon()}
-          <input
-            type="text"
-            aria-label="节点标题"
-            title={node.title}
-            value={node.title}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              onSelectNode?.(node.id);
-            }}
-            onChange={(e) => onUpdateNode(node.id, { title: e.target.value })}
-            className="min-w-0 flex-1 truncate bg-transparent text-[12px] font-semibold text-[#f7f7f7] focus:outline-none"
-          />
+          {titleEditing ? (
+            <input
+              type="text"
+              aria-label="节点标题"
+              autoFocus
+              title={node.title}
+              value={node.title}
+              onPointerDown={(e) => e.stopPropagation()}
+              onChange={(e) => onUpdateNode(node.id, { title: e.target.value })}
+              onBlur={() => setTitleEditing(false)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === "Escape") {
+                  e.preventDefault();
+                  setTitleEditing(false);
+                }
+              }}
+              className="min-w-0 flex-1 truncate rounded bg-black/30 px-1 text-[12.5px] font-semibold text-[#f3f4f6] focus:outline-none"
+            />
+          ) : (
+            <span
+              aria-label="节点标题（双击可改名）"
+              title={`${node.title}（双击可改名）`}
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+                onSelectNode?.(node.id);
+                setTitleEditing(true);
+              }}
+              className="min-w-0 flex-1 cursor-grab select-none truncate text-[12.5px] font-semibold text-[#f3f4f6] active:cursor-grabbing"
+            >
+              {node.title}
+            </span>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-1" onPointerDown={(e) => e.stopPropagation()}>
+          {/* MOMO 风格上游传入组合徽标（点击查看上游图/文并一键飞越定位） */}
+          {upstreamNodes.length > 0 && (
+            <button
+              type="button"
+              aria-label={`查看 ${upstreamNodes.length} 个上游传入节点`}
+              title={`已接入 ${upstreamNodes.length} 个上游节点，点击查看组合详情并定位来源`}
+              onClick={() => setUpstreamPopOpen((v) => !v)}
+              className={`inline-flex h-5 cursor-pointer items-center gap-1 rounded-full border px-1.5 text-[10px] font-medium transition-colors ${
+                upstreamPopOpen
+                  ? "border-[#09caf5]/60 bg-[#09caf5]/20 text-[#09caf5]"
+                  : "border-white/10 bg-white/[0.05] text-white/65 hover:border-[#09caf5]/40 hover:text-white"
+              }`}
+            >
+              <Link2 className="size-2.5" />
+              <span>{upstreamNodes.length}</span>
+            </button>
+          )}
+
           {/* Status pill */}
           {node.status === "running" && (
-            <span className="rounded bg-[#08b6dd26] px-1.5 py-0.5 text-[10px] font-medium text-[#04caf6]">
+            <span className="rounded-full bg-[#08b6dd26] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#04caf6]">
               {node.progress ?? 40}%
             </span>
           )}
           {node.status === "stale" && (
-            <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+            <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
               待更新
             </span>
           )}
           {node.status === "done" && (
-            <span className="size-2 rounded-full bg-emerald-400" title="已生成" />
+            <span className="size-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]" title="已生成" />
           )}
           {Boolean(node.data.rating && node.data.rating > 0) && (
             <span
               title={`作品评级：${node.data.rating} 星（右键修改）`}
-              className="inline-flex items-center gap-0.5 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300"
+              className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300"
             >
               <Star className="size-2.5 fill-amber-300 text-amber-300" />
               {node.data.rating}
             </span>
           )}
+          {/* 真实 API 标识与生成耗时徽章（数据由运行流程写入 node.data） */}
+          {node.data.usedRealApi && node.status === "done" && (
+            <span
+              title="本次结果由真实 API 生成"
+              className="inline-flex items-center rounded-full bg-[#08b6dd26] px-1.5 py-0.5 text-[10px] font-medium text-[#04caf6]"
+            >
+              真实API
+            </span>
+          )}
+          {typeof node.data.lastRunMs === "number" &&
+            node.data.lastRunMs > 0 &&
+            node.status === "done" && (
+              <span
+                title={`生成耗时 ${node.data.lastRunMs} 毫秒`}
+                className="inline-flex items-center rounded-full bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] font-medium text-white/70"
+              >
+                {node.data.lastRunMs >= 1000
+                  ? `用时 ${(node.data.lastRunMs / 1000).toFixed(1)}s`
+                  : `用时 ${Math.round(node.data.lastRunMs)}ms`}
+              </span>
+            )}
 
-          {/* Run Button */}
+          {/* Secondary actions: gently revealed on hover/focus so title stays readable */}
+          <div
+            className={`flex items-center gap-0.5 overflow-hidden transition-all duration-150 ${
+              node.locked
+                ? "max-w-[120px] opacity-100"
+                : "max-w-0 opacity-0 group-hover/card:max-w-[120px] group-hover/card:opacity-100"
+            }`}
+          >
+            {(node.kind === "image" ||
+              node.kind === "video" ||
+              node.kind === "threeD" ||
+              node.kind === "asset" ||
+              node.kind === "relight" ||
+              node.kind === "multiAngle" ||
+              node.kind === "comfy") && (
+              <button
+                type="button"
+                aria-label="存至资产库"
+                title="存至资产库"
+                onClick={() => onSaveToAsset(node)}
+                className="flex size-6 cursor-pointer items-center justify-center rounded-md text-white/55 hover:bg-white/10 hover:text-[#09caf5]"
+              >
+                <BookmarkPlus className="size-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label={node.locked ? "解锁节点" : "锁定节点"}
+              title={node.locked ? "解锁节点" : "锁定节点"}
+              onClick={() => onUpdateNode(node.id, { locked: !node.locked })}
+              className={`flex size-6 cursor-pointer items-center justify-center rounded-md hover:bg-white/10 ${
+                node.locked ? "text-amber-400" : "text-white/45 hover:text-white"
+              }`}
+            >
+              {node.locked ? <Lock className="size-3" /> : <Unlock className="size-3" />}
+            </button>
+            <button
+              type="button"
+              aria-label="复制节点"
+              title="复制节点 (Cmd+D)"
+              onClick={() => onDuplicateNode(node.id)}
+              className="flex size-6 cursor-pointer items-center justify-center rounded-md text-white/45 hover:bg-white/10 hover:text-white"
+            >
+              <Copy className="size-3" />
+            </button>
+            <button
+              type="button"
+              aria-label="删除节点"
+              title="删除节点 (Del)"
+              onClick={() => onDeleteNode(node.id)}
+              className="flex size-6 cursor-pointer items-center justify-center rounded-md text-white/45 hover:bg-red-500/20 hover:text-red-400"
+            >
+              <Trash2 className="size-3" />
+            </button>
+          </div>
+
+          {/* Primary Run Button */}
           <button
             type="button"
+            aria-label="运行此节点"
             title="运行此节点"
             disabled={isRunning}
             onClick={() => onRunNode(node.id)}
@@ -486,57 +655,70 @@ export function CanvasNodeCard({
               <Play className="size-3 fill-current" />
             )}
           </button>
-
-          {/* Save Asset */}
-          {(node.kind === "image" ||
-            node.kind === "video" ||
-            node.kind === "threeD" ||
-            node.kind === "asset" ||
-            node.kind === "relight" ||
-            node.kind === "multiAngle" ||
-            node.kind === "comfy") && (
-            <button
-              type="button"
-              title="存至资产库"
-              onClick={() => onSaveToAsset(node)}
-              className="flex size-6 cursor-pointer items-center justify-center rounded-md text-white/55 hover:bg-white/10 hover:text-[#09caf5]"
-            >
-              <BookmarkPlus className="size-3.5" />
-            </button>
-          )}
-
-          {/* Lock */}
-          <button
-            type="button"
-            title={node.locked ? "解锁节点" : "锁定节点"}
-            onClick={() => onUpdateNode(node.id, { locked: !node.locked })}
-            className={`flex size-6 cursor-pointer items-center justify-center rounded-md hover:bg-white/10 ${
-              node.locked ? "text-amber-400" : "text-white/45 hover:text-white"
-            }`}
-          >
-            {node.locked ? <Lock className="size-3" /> : <Unlock className="size-3" />}
-          </button>
-
-          {/* Duplicate */}
-          <button
-            type="button"
-            title="复制节点"
-            onClick={() => onDuplicateNode(node.id)}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-md text-white/45 hover:bg-white/10 hover:text-white"
-          >
-            <Copy className="size-3" />
-          </button>
-
-          {/* Delete */}
-          <button
-            type="button"
-            title="删除节点"
-            onClick={() => onDeleteNode(node.id)}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-md text-white/45 hover:bg-red-500/20 hover:text-red-400"
-          >
-            <Trash2 className="size-3" />
-          </button>
         </div>
+
+        {/* MOMO 风格上游传入组合预览弹窗 */}
+        {upstreamPopOpen && upstreamNodes.length > 0 && (
+          <div
+            onPointerDown={(e) => e.stopPropagation()}
+            className="animate-float-in absolute right-2 top-full z-50 mt-1.5 w-[272px] rounded-xl border border-white/15 bg-[#14151b]/98 p-2.5 text-[11px] shadow-[0_18px_46px_rgba(0,0,0,0.75)] backdrop-blur-xl"
+          >
+            <div className="mb-2 flex items-center justify-between border-b border-white/10 pb-1.5">
+              <div>
+                <div className="font-semibold text-white">上游传入 ({upstreamNodes.length})</div>
+                <div className="text-[10px] text-white/45">点击任意来源飞越定位节点</div>
+              </div>
+              <button
+                type="button"
+                aria-label="关闭上游传入弹窗"
+                onClick={() => setUpstreamPopOpen(false)}
+                className="cursor-pointer rounded p-1 text-white/45 hover:bg-white/10 hover:text-white"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+            <div className="max-h-[210px] space-y-1.5 overflow-y-auto">
+              {upstreamNodes.map((up, idx) => {
+                const thumb =
+                  up.data.generatedImages?.[up.data.activeImageIndex || 0] ||
+                  up.data.snapshotUrl ||
+                  up.data.uploadedUrl ||
+                  up.data.generatedPoster;
+                const snippet = up.data.prompt || up.data.synopsis || up.data.audioText || "";
+                return (
+                  <button
+                    key={up.id}
+                    type="button"
+                    onClick={() => {
+                      setUpstreamPopOpen(false);
+                      onFocusNode?.(up.id);
+                    }}
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.04] p-1.5 text-left transition-colors hover:border-[#09caf5]/50 hover:bg-[#09caf5]/10"
+                  >
+                    {thumb ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={thumb}
+                        alt={up.title}
+                        className="size-9 shrink-0 rounded object-cover"
+                      />
+                    ) : (
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded bg-white/[0.06] text-[10px] font-semibold text-[#09caf5]">
+                        #{idx + 1}
+                      </span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-medium text-white/90">{up.title}</div>
+                      <div className="truncate text-[10px] text-white/50">
+                        {snippet || up.kind}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Input Ports (Left Edge — 提示标签向卡片外侧左侧弹出，绝不遮挡内部控件) */}
@@ -565,9 +747,10 @@ export function CanvasNodeCard({
               style={{
                 borderColor: PORT_COLORS[port.type],
                 backgroundColor: compatible ? PORT_COLORS[port.type] : "#171717",
+                transform: `scale(${compatible ? portScale * 1.25 : portScale})`,
               }}
-              className={`pointer-events-auto size-[16px] cursor-crosshair rounded-full border-2 transition-transform hover:scale-125 ${
-                compatible ? "scale-125 ring-4 ring-[#09caf5]/30" : ""
+              className={`pointer-events-auto relative size-[16px] cursor-crosshair rounded-full border-2 transition-transform before:absolute before:-inset-[7px] before:content-[''] hover:brightness-150 ${
+                compatible ? "ring-4 ring-[#09caf5]/30" : ""
               }`}
             />
           </div>
@@ -591,8 +774,9 @@ export function CanvasNodeCard({
               style={{
                 borderColor: PORT_COLORS[port.type],
                 backgroundColor: PORT_COLORS[port.type],
+                transform: `scale(${portScale})`,
               }}
-              className="pointer-events-auto size-[16px] cursor-crosshair rounded-full border-2 transition-transform hover:scale-125"
+              className="pointer-events-auto relative size-[16px] cursor-crosshair rounded-full border-2 transition-transform before:absolute before:-inset-[7px] before:content-[''] hover:brightness-150"
             />
             <span className="pointer-events-none absolute left-full ml-2 whitespace-nowrap rounded bg-black/85 px-1.5 py-0.5 text-[10px] text-white/90 opacity-0 shadow transition-opacity group-hover/port:opacity-100">
               {port.label}
@@ -605,7 +789,8 @@ export function CanvasNodeCard({
       <div
         className="flex flex-col gap-2.5 p-3"
         onPointerDown={(e) => {
-          if (e.button === 1) return; // 放行鼠标中键平移画布
+          // 仅左键选中；中键放行平移画布，右键放行右键菜单（保留多选以便打开批量菜单）
+          if (e.button !== 0) return;
           e.stopPropagation();
           onSelectNode?.(node.id);
         }}
@@ -857,6 +1042,24 @@ export function CanvasNodeCard({
               >
                 <Workflow className="size-3" />
                 <span>展开为画布节点</span>
+              </button>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onExtractAssets?.(node)}
+                className="inline-flex h-7 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md bg-[#2dd4bf]/20 text-[11px] font-medium text-[#5eead4] hover:bg-[#2dd4bf]/30"
+              >
+                <Boxes className="size-3" />
+                <span>提取资产（角色／场景／道具）</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onExtractVoice?.(node)}
+                className="inline-flex h-7 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md bg-[#fbbf24]/20 text-[11px] font-medium text-[#fcd34d] hover:bg-[#fbbf24]/30"
+              >
+                <Music className="size-3" />
+                <span>提取配音（按台词拆角色）</span>
               </button>
             </div>
             <div className="max-h-[145px] space-y-1.5 overflow-y-auto pr-0.5">

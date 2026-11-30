@@ -10,6 +10,7 @@ export async function POST(req: NextRequest) {
       model: body.model,
       duration: body.duration,
       aspectRatio: body.aspectRatio,
+      resolution: body.resolution,
       firstFrameUrl: body.firstFrameUrl,
       tailFrameUrl: body.tailFrameUrl,
     });

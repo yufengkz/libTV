@@ -334,22 +334,25 @@ export function CreationOmnibar({
 
   return (
     <div
+      data-creation-omnibar="true"
       onPointerDown={(e) => e.stopPropagation()}
       style={anchorStyle ? { left: anchorStyle.left, top: anchorStyle.top } : undefined}
-      className={`pointer-events-auto absolute z-30 -translate-x-1/2 transition-all ${
+      className={`animate-float-in pointer-events-auto absolute z-30 -translate-x-1/2 transition-all ${
         !anchorStyle ? "bottom-16 left-1/2" : ""
       } ${
         expanded
           ? "w-[min(740px,calc(100%-32px))]"
           : isTextMode
-          ? "w-[min(520px,calc(100%-32px))]"
-          : "w-[min(600px,calc(100%-32px))]"
+          ? "w-[min(500px,calc(100%-32px))]"
+          : isVideoMode
+          ? "w-[min(640px,calc(100%-32px))]"
+          : "w-[min(580px,calc(100%-32px))]"
       }`}
     >
-      <div className="overflow-visible rounded-2xl border border-white/15 bg-[#191a20]/96 shadow-[0_20px_50px_rgba(0,0,0,0.75)] backdrop-blur-xl">
+      <div className="overflow-visible rounded-2xl border border-white/15 bg-[#16171d]/96 shadow-[0_20px_54px_rgba(0,0,0,0.78),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl">
         {/* 顶部视觉导演预设胶囊（图片节点：风格/配色/构图；视频节点：风格/配色/构图/节奏/相机；文本节点不显示） */}
         {!isTextMode && (
-          <div className="relative border-b border-white/[0.08] px-3 pt-2.5 pb-2">
+          <div className="relative border-b border-white/[0.08] px-3 py-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
                 {presetTabs.map((item) => {
@@ -360,10 +363,10 @@ export function CreationOmnibar({
                       key={item.key}
                       type="button"
                       onClick={() => togglePopover(item.key)}
-                      className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-[12px] font-medium transition-colors ${
+                      className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium transition-colors ${
                         active
                           ? "border-[#09caf5] bg-[#09caf5]/15 text-white"
-                          : "border-white/10 bg-[#23252d] text-white/80 hover:border-white/25 hover:text-white"
+                          : "border-white/10 bg-[#22242c] text-white/80 hover:border-white/25 hover:text-white"
                       }`}
                     >
                       <Icon className={`size-3.5 ${item.color}`} />
@@ -373,15 +376,20 @@ export function CreationOmnibar({
                 })}
               </div>
 
-              <button
-                type="button"
-                aria-label="关闭节点指令框"
-                onClick={onDismiss}
-                title="暂时隐藏此节点指令框"
-                className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-white/45 hover:bg-white/10 hover:text-white"
-              >
-                <X className="size-3.5" />
-              </button>
+              <div className="flex min-w-0 items-center gap-1.5">
+                <span className="hidden max-w-[140px] truncate rounded-md bg-white/[0.05] px-2 py-0.5 text-[10px] text-white/55 sm:inline">
+                  {selectedNode.title}
+                </span>
+                <button
+                  type="button"
+                  aria-label="关闭节点指令框"
+                  onClick={onDismiss}
+                  title="暂时隐藏此节点指令框（可在悬浮条重新展开）"
+                  className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/45 hover:bg-white/10 hover:text-white"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
             </div>
 
             {/* 展开的导演预设选择芯片（风格/配色/构图/节奏） */}
@@ -738,29 +746,37 @@ export function CreationOmnibar({
         {/* 提示词大号编辑区 + 实时字数 */}
         <div className="relative px-3 pt-2 pb-1">
           <textarea
-            rows={expanded ? 5 : 3}
+            rows={expanded ? 5 : 2}
             value={effectivePrompt}
             onChange={(e) => setEffectivePrompt(e.target.value)}
+            onKeyDown={(e) => {
+              if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                e.preventDefault();
+                handleSubmit();
+              }
+            }}
             placeholder={
               isTextMode
-                ? "写下你想讲的故事、场景或角色设定。例如：一个来自未来的机器人，在城市屋顶看星星。"
-                : "输入画面描述、质感定位、运镜与光影；点击上方参考图可插入 [图1] 引用..."
+                ? "写下你想讲的故事、场景或角色设定（Cmd/Ctrl+Enter 快捷扩写）..."
+                : "输入画面描述、质感定位、运镜与光影；点击上方参考图可插入 [图1]（Cmd/Ctrl+Enter 生成）..."
             }
             className="w-full resize-none bg-transparent text-[13px] leading-relaxed text-white placeholder:text-white/35 focus:outline-none"
           />
-          <div className="text-right text-[10px] text-white/40">
-            总字数 {effectivePrompt.length}
+          <div className="flex items-center justify-between text-[10px] text-white/35">
+            <span>⌘/Ctrl + Enter 快捷触发</span>
+            <span>总字数 {effectivePrompt.length}</span>
           </div>
         </div>
 
-        {/* 红框3底栏：模型 + 模式 + 合并参数胶囊 + 声音 + 润色/翻译 + 一键生成 */}
-        <div className="relative flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] px-3 py-2 text-[11px]">
-          <div className="flex flex-wrap items-center gap-1.5">
+        {/* 底栏：模型 + 模式 + 合并参数胶囊 + 声音 + 润色/翻译 + 一键生成（严格单行不折行） */}
+        <div className="relative flex flex-nowrap items-center justify-between gap-2 border-t border-white/[0.08] px-3 py-2 text-[11px]">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5">
             {/* 真实模型选择（直接同步当前节点 model） */}
             <select
+              aria-label="选择生成模型"
               value={effectiveModelValue}
               onChange={(e) => onUpdateNodeData(selectedNode.id, { model: e.target.value || undefined })}
-              className="h-7 max-w-[165px] rounded-lg border border-white/10 bg-[#23252d] px-2 text-[11px] font-medium text-white focus:border-[#09caf5] focus:outline-none"
+              className="h-7 min-w-0 max-w-[148px] truncate rounded-lg border border-white/10 bg-[#22242c] px-2 text-[11px] font-medium text-white focus:border-[#09caf5] focus:outline-none"
             >
               <option value="">{defaultModelName}</option>
               {modelOptions.map((m) => (
@@ -774,13 +790,14 @@ export function CreationOmnibar({
               <>
                 {isVideoMode && (
                   <select
+                    aria-label="选择视频生成模式"
                     value={videoMode}
                     onChange={(e) =>
                       onUpdateNodeData(selectedNode.id, {
                         videoMode: e.target.value as CanvasNode["data"]["videoMode"],
                       })
                     }
-                    className="h-7 rounded-lg border border-white/10 bg-[#23252d] px-2 text-[11px] text-[#09caf5] focus:outline-none"
+                    className="h-7 shrink-0 rounded-lg border border-white/10 bg-[#22242c] px-1.5 text-[11px] text-[#09caf5] focus:outline-none"
                   >
                     <option value="文生视频">文生视频</option>
                     <option value="图生视频">图生视频</option>
@@ -794,27 +811,27 @@ export function CreationOmnibar({
                 <button
                   type="button"
                   onClick={() => togglePopover("spec")}
-                  className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border px-2.5 font-mono text-[11px] transition-colors ${
+                  className={`inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border px-2 font-mono text-[11px] transition-colors ${
                     activePopover === "spec"
                       ? "border-[#09caf5] bg-[#09caf5]/15 text-white"
-                      : "border-white/10 bg-[#23252d] text-white/85 hover:border-white/25"
+                      : "border-white/10 bg-[#22242c] text-white/85 hover:border-white/25"
                   }`}
                 >
                   <span>
-                    {aspectRatio} · {resolution} ·{" "}
-                    {isVideoMode ? `${duration}s` : `${batchCount}张`}
+                    {aspectRatio} · {resolution} · {isVideoMode ? `${duration}s` : `${batchCount}张`}
                   </span>
                 </button>
 
                 {isVideoMode && (
                   <button
                     type="button"
+                    aria-label={withAudio ? "已开启视频原生音频" : "静音生成"}
                     onClick={() => setWithAudio((v) => !v)}
                     title={withAudio ? "已开启视频原生音频" : "静音生成"}
-                    className={`flex size-7 cursor-pointer items-center justify-center rounded-lg border ${
+                    className={`flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border ${
                       withAudio
                         ? "border-[#09caf5]/40 bg-[#09caf5]/15 text-[#09caf5]"
-                        : "border-white/10 bg-[#23252d] text-white/45"
+                        : "border-white/10 bg-[#22242c] text-white/45"
                     }`}
                   >
                     {withAudio ? <Volume2 className="size-3.5" /> : <VolumeX className="size-3.5" />}
@@ -824,11 +841,12 @@ export function CreationOmnibar({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
               disabled={busyTool !== null}
               onClick={handlePolish}
+              aria-label="AI 提示词润色"
               title="AI 提示词润色"
               className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white disabled:opacity-40"
             >
@@ -842,6 +860,7 @@ export function CreationOmnibar({
               type="button"
               disabled={busyTool !== null}
               onClick={handleTranslate}
+              aria-label="中英提示词互译"
               title="中英提示词互译"
               className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white disabled:opacity-40"
             >
@@ -855,6 +874,7 @@ export function CreationOmnibar({
               <button
                 type="button"
                 onClick={() => togglePopover("spec")}
+                aria-label="参数设置"
                 title="参数设置"
                 className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white"
               >
@@ -865,7 +885,7 @@ export function CreationOmnibar({
             <button
               type="button"
               onClick={handleSubmit}
-              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl bg-white px-3.5 text-[12px] font-bold text-[#101014] shadow hover:bg-[#e5f8ff]"
+              className="ml-0.5 inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl bg-gradient-to-r from-[#f8fafc] to-[#d9f7ff] px-3.5 text-[12px] font-bold text-[#04202f] shadow-[0_2px_12px_rgba(9,202,245,0.28)] transition-all hover:brightness-105"
             >
               <Zap className="size-3.5 fill-current" />
               <span>{isTextMode ? "AI 扩写" : "生成"}</span>
