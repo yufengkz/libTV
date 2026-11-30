@@ -1,5 +1,14 @@
 [
   {
+    "id": "asset-mx2zi76r-206",
+    "name": "S01 · 全景",
+    "type": "image",
+    "thumbnailUrl": "/api/media/file/83fb07755f7ed0c5d34b6d4d.webp",
+    "prompt": "第一章 我在万器坑上，听见了宝贝的遗言",
+    "model": "libTV",
+    "createdAt": 1796025995235
+  },
+  {
     "id": "asset-mx21xuw0-104",
     "name": "4宫格剧情推演 (±3秒)",
     "type": "image",

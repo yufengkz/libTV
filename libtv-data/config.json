@@ -36,10 +36,12 @@
       "name": "本地 Muse2API / 逆向池",
       "protocol": "openai",
       "baseUrl": "http://127.0.0.1:18610/v1",
-      "apiKey": "ed786c3231f2950c87077724d10ffa489377a74c480670528c6082f4e15a126a",
+      "apiKey": "m2a_muse_studio_local_2026",
       "enabled": true,
       "chatModels": [
-        "muse-spark"
+        "muse-spark",
+        "muse-image",
+        "muse-video"
       ],
       "imageModels": [
         "muse-image",
@@ -85,6 +87,29 @@
       "imageModels": [],
       "videoModels": [],
       "audioModels": []
+    },
+    {
+      "id": "edge-tts-local",
+      "name": "本地 Edge-TTS（免费中文配音）",
+      "protocol": "openai",
+      "baseUrl": "http://127.0.0.1:19720/v1",
+      "apiKey": "",
+      "enabled": true,
+      "chatModels": [],
+      "imageModels": [],
+      "videoModels": [],
+      "audioModels": [
+        "zh-CN-YunjianNeural",
+        "zh-CN-XiaoxiaoNeural",
+        "zh-CN-YunxiNeural",
+        "zh-CN-XiaoyiNeural"
+      ],
+      "voiceMap": {
+        "磁性电影旁白": "zh-CN-YunjianNeural",
+        "温柔少女音": "zh-CN-XiaoxiaoNeural",
+        "紧张悬疑男声": "zh-CN-YunxiNeural",
+        "古风戏腔": "zh-CN-XiaoyiNeural"
+      }
     }
   ],
   "defaults": {
@@ -94,8 +119,8 @@
     "imageModel": "muse-image",
     "videoProviderId": "muse2api-local",
     "videoModel": "muse-video",
-    "audioProviderId": "openai-compat",
-    "audioModel": "tts-1"
+    "audioProviderId": "edge-tts-local",
+    "audioModel": "zh-CN-YunjianNeural"
   },
   "comfyuiUrl": "http://127.0.0.1:8188",
   "ffmpegPath": "",
