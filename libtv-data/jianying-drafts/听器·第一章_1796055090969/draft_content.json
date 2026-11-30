@@ -1,0 +1,338 @@
+{
+  "canvas_config": {
+    "width": 1920,
+    "height": 1080,
+    "ratio": "original"
+  },
+  "duration": 80000000,
+  "fps": 24,
+  "id": "libtv_1796055090972",
+  "name": "听器·第一章",
+  "materials": {
+    "videos": [
+      {
+        "id": "libtv_vmat_1",
+        "type": "video",
+        "material_name": "S01 视频｜万器坑宣判",
+        "path": "G:\\ai\\libTV\\libtv-data\\media\\7e379276871fb67cb5cc6d2f.mp4",
+        "duration": 10000000,
+        "width": 1920,
+        "height": 1080
+      },
+      {
+        "id": "libtv_vmat_2",
+        "type": "video",
+        "material_name": "S02 视频｜倒挂一问",
+        "path": "G:\\ai\\libTV\\libtv-data\\media\\c174c4c0f9a47769ddaa4476.mp4",
+        "duration": 10000000,
+        "width": 1920,
+        "height": 1080
+      },
+      {
+        "id": "libtv_vmat_3",
+        "type": "video",
+        "material_name": "S03 视频｜落绳与锈骨钳",
+        "path": "G:\\ai\\libTV\\libtv-data\\media\\c99e34357b6572d6827d91c3.mp4",
+        "duration": 10000000,
+        "width": 1920,
+        "height": 1080
+      },
+      {
+        "id": "libtv_vmat_4",
+        "type": "video",
+        "material_name": "S04 视频｜一夹灯灭",
+        "path": "G:\\ai\\libTV\\libtv-data\\media\\4b66ec19221e44b006252af6.mp4",
+        "duration": 10000000,
+        "width": 1920,
+        "height": 1080
+      },
+      {
+        "id": "libtv_vmat_5",
+        "type": "video",
+        "material_name": "S05 视频｜刀与钳",
+        "path": "G:\\ai\\libTV\\libtv-data\\media\\b921a6a388dbeba9c59c067d.mp4",
+        "duration": 10000000,
+        "width": 1920,
+        "height": 1080
+      },
+      {
+        "id": "libtv_vmat_6",
+        "type": "video",
+        "material_name": "S06 视频｜裴照·封了",
+        "path": "G:\\ai\\libTV\\libtv-data\\media\\c17559a5dedb863eb32bfb20f1406f1c.mp4",
+        "duration": 10000000,
+        "width": 1920,
+        "height": 1080
+      },
+      {
+        "id": "libtv_vmat_7",
+        "type": "video",
+        "material_name": "S07 视频｜渡船与铜钥匙",
+        "path": "G:\\ai\\libTV\\libtv-data\\media\\26460d9915c18d551bbc65aa.mp4",
+        "duration": 10000000,
+        "width": 1920,
+        "height": 1080
+      },
+      {
+        "id": "libtv_vmat_8",
+        "type": "video",
+        "material_name": "S08 视频｜真盘与漩涡",
+        "path": "G:\\ai\\libTV\\libtv-data\\media\\43ac1b15c4a40f5113246127.mp4",
+        "duration": 10000000,
+        "width": 1920,
+        "height": 1080
+      }
+    ],
+    "audios": [
+      {
+        "id": "libtv_amat_1",
+        "type": "music",
+        "name": "BGM_Audio",
+        "path": "G:\\ai\\libTV\\libtv-data\\media\\fcf33b92e47f11a54ebea109.mp3",
+        "duration": 80000000
+      }
+    ],
+    "texts": [
+      {
+        "id": "libtv_tmat_1",
+        "type": "subtitle",
+        "content": "{\"text\":\"航拍镜头自高空缓缓下压，展现巨大的圆形万器坑全景\",\"styles\":[{\"fill\":{\"content\":{\"solid\":{\"color\":[1,1,1]}}},\"size\":8}]}"
+      },
+      {
+        "id": "libtv_tmat_2",
+        "type": "subtitle",
+        "content": "{\"text\":\"环绕运镜围绕倒吊的祝无咎半圈缓慢移动；他头微后仰\",\"styles\":[{\"fill\":{\"content\":{\"solid\":{\"color\":[1,1,1]}}},\"size\":8}]}"
+      },
+      {
+        "id": "libtv_tmat_3",
+        "type": "subtitle",
+        "content": "{\"text\":\"手持跟拍，轻微呼吸晃动。绳索一松，祝无咎从半空直\",\"styles\":[{\"fill\":{\"content\":{\"solid\":{\"color\":[1,1,1]}}},\"size\":8}]}"
+      },
+      {
+        "id": "libtv_tmat_4",
+        "type": "subtitle",
+        "content": "{\"text\":\"镜头自殿心缓慢推近悬在上方的承霄盘，灰白玉盘的三\",\"styles\":[{\"fill\":{\"content\":{\"solid\":{\"color\":[1,1,1]}}},\"size\":8}]}"
+      },
+      {
+        "id": "libtv_tmat_5",
+        "type": "subtitle",
+        "content": "{\"text\":\"横摇镜头扫过大殿：灯重新亮起，梁下暖光一层层铺开\",\"styles\":[{\"fill\":{\"content\":{\"solid\":{\"color\":[1,1,1]}}},\"size\":8}]}"
+      },
+      {
+        "id": "libtv_tmat_6",
+        "type": "subtitle",
+        "content": "{\"text\":\"镜头自大殿全景缓慢推近殿首：殿内死寂，两侧弟子僵\",\"styles\":[{\"fill\":{\"content\":{\"solid\":{\"color\":[1,1,1]}}},\"size\":8}]}"
+      },
+      {
+        "id": "libtv_tmat_7",
+        "type": "subtitle",
+        "content": "{\"text\":\"手持跟拍，画面有轻微晃动。一声长长的船笛，一艘锈\",\"styles\":[{\"fill\":{\"content\":{\"solid\":{\"color\":[1,1,1]}}},\"size\":8}]}"
+      },
+      {
+        "id": "libtv_tmat_8",
+        "type": "subtitle",
+        "content": "{\"text\":\"镜头自殿内推向爆发点，随后拉远为俯拍大全景。殿上\",\"styles\":[{\"fill\":{\"content\":{\"solid\":{\"color\":[1,1,1]}}},\"size\":8}]}"
+      }
+    ]
+  },
+  "tracks": [
+    {
+      "id": "track_video_0",
+      "type": "video",
+      "segments": [
+        {
+          "id": "libtv_vseg_1",
+          "material_id": "libtv_vmat_1",
+          "source_timerange": {
+            "start": 0,
+            "duration": 10000000
+          },
+          "target_timerange": {
+            "start": 0,
+            "duration": 10000000
+          },
+          "extra_material_refs": []
+        },
+        {
+          "id": "libtv_vseg_2",
+          "material_id": "libtv_vmat_2",
+          "source_timerange": {
+            "start": 0,
+            "duration": 10000000
+          },
+          "target_timerange": {
+            "start": 10000000,
+            "duration": 10000000
+          },
+          "extra_material_refs": []
+        },
+        {
+          "id": "libtv_vseg_3",
+          "material_id": "libtv_vmat_3",
+          "source_timerange": {
+            "start": 0,
+            "duration": 10000000
+          },
+          "target_timerange": {
+            "start": 20000000,
+            "duration": 10000000
+          },
+          "extra_material_refs": []
+        },
+        {
+          "id": "libtv_vseg_4",
+          "material_id": "libtv_vmat_4",
+          "source_timerange": {
+            "start": 0,
+            "duration": 10000000
+          },
+          "target_timerange": {
+            "start": 30000000,
+            "duration": 10000000
+          },
+          "extra_material_refs": []
+        },
+        {
+          "id": "libtv_vseg_5",
+          "material_id": "libtv_vmat_5",
+          "source_timerange": {
+            "start": 0,
+            "duration": 10000000
+          },
+          "target_timerange": {
+            "start": 40000000,
+            "duration": 10000000
+          },
+          "extra_material_refs": []
+        },
+        {
+          "id": "libtv_vseg_6",
+          "material_id": "libtv_vmat_6",
+          "source_timerange": {
+            "start": 0,
+            "duration": 10000000
+          },
+          "target_timerange": {
+            "start": 50000000,
+            "duration": 10000000
+          },
+          "extra_material_refs": []
+        },
+        {
+          "id": "libtv_vseg_7",
+          "material_id": "libtv_vmat_7",
+          "source_timerange": {
+            "start": 0,
+            "duration": 10000000
+          },
+          "target_timerange": {
+            "start": 60000000,
+            "duration": 10000000
+          },
+          "extra_material_refs": []
+        },
+        {
+          "id": "libtv_vseg_8",
+          "material_id": "libtv_vmat_8",
+          "source_timerange": {
+            "start": 0,
+            "duration": 10000000
+          },
+          "target_timerange": {
+            "start": 70000000,
+            "duration": 10000000
+          },
+          "extra_material_refs": []
+        }
+      ]
+    },
+    {
+      "id": "track_audio_0",
+      "type": "audio",
+      "segments": [
+        {
+          "id": "libtv_aseg_1",
+          "material_id": "libtv_amat_1",
+          "source_timerange": {
+            "start": 0,
+            "duration": 80000000
+          },
+          "target_timerange": {
+            "start": 0,
+            "duration": 80000000
+          }
+        }
+      ]
+    },
+    {
+      "id": "track_text_0",
+      "type": "text",
+      "segments": [
+        {
+          "id": "libtv_tseg_1",
+          "material_id": "libtv_tmat_1",
+          "target_timerange": {
+            "start": 0,
+            "duration": 10000000
+          }
+        },
+        {
+          "id": "libtv_tseg_2",
+          "material_id": "libtv_tmat_2",
+          "target_timerange": {
+            "start": 10000000,
+            "duration": 10000000
+          }
+        },
+        {
+          "id": "libtv_tseg_3",
+          "material_id": "libtv_tmat_3",
+          "target_timerange": {
+            "start": 20000000,
+            "duration": 10000000
+          }
+        },
+        {
+          "id": "libtv_tseg_4",
+          "material_id": "libtv_tmat_4",
+          "target_timerange": {
+            "start": 30000000,
+            "duration": 10000000
+          }
+        },
+        {
+          "id": "libtv_tseg_5",
+          "material_id": "libtv_tmat_5",
+          "target_timerange": {
+            "start": 40000000,
+            "duration": 10000000
+          }
+        },
+        {
+          "id": "libtv_tseg_6",
+          "material_id": "libtv_tmat_6",
+          "target_timerange": {
+            "start": 50000000,
+            "duration": 10000000
+          }
+        },
+        {
+          "id": "libtv_tseg_7",
+          "material_id": "libtv_tmat_7",
+          "target_timerange": {
+            "start": 60000000,
+            "duration": 10000000
+          }
+        },
+        {
+          "id": "libtv_tseg_8",
+          "material_id": "libtv_tmat_8",
+          "target_timerange": {
+            "start": 70000000,
+            "duration": 10000000
+          }
+        }
+      ]
+    }
+  ]
+}

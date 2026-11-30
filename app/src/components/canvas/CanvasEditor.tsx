@@ -1589,9 +1589,32 @@ export function CanvasEditor() {
           u?.data.lastFrameUrl
         );
       };
+      // 资产卡（角色/道具/场景 的三视图）只能当参考图，绝不能当首帧/尾帧，
+      // 否则视频第一帧就是白底三视图拼贴（用户看到「视频里出现三视图」就是这个原因）。
+      const isSheetCard = (n?: CanvasNode) => !!n && /^(角色|道具|场景)\s?·/.test(n.title || "");
+      const edgeSource = (edge?: CanvasEdge) =>
+        curProj.nodes.find((n) => n.id === edge?.sourceId);
+      const firstSrc = edgeSource(firstFrameEdge);
+      const tailSrc = edgeSource(tailFrameEdge);
       const firstFrameUrl =
-        getNodeImg(firstFrameEdge?.sourceId) || node.data.firstFrameUrl || upstreamImages[0];
-      const tailFrameUrl = getNodeImg(tailFrameEdge?.sourceId) || node.data.tailFrameUrl;
+        (!isSheetCard(firstSrc) ? getNodeImg(firstSrc?.id) : undefined) || node.data.firstFrameUrl;
+      const tailFrameUrl =
+        (!isSheetCard(tailSrc) ? getNodeImg(tailSrc?.id) : undefined) || node.data.tailFrameUrl;
+      const hasSheetReference = incomingEdges.some((e) => isSheetCard(edgeSource(e)));
+
+      // 视频节点连了关键帧但关键帧还没出图时，直接拦住：
+      // 否则只能退回「文生视频 + 三视图参考」，出来的片子必然不对。
+      if (
+        node.kind === "video" &&
+        firstSrc &&
+        !isSheetCard(firstSrc) &&
+        !getNodeImg(firstSrc.id) &&
+        firstSrc.kind === "image"
+      ) {
+        throw new Error(
+          `首帧节点「${firstSrc.title}」还没有图：请先生成这张关键帧，再来出视频（不然只能拿三视图当首帧）`
+        );
+      }
 
       const fingerprint = await computeNodeFingerprint(node, upstreamPrompt, upstreamImages);
       const cacheEnabled = appConfig?.enableCache ?? true;
@@ -1772,7 +1795,11 @@ export function CanvasEditor() {
           } else if (node.kind === "video") {
             const created = await apiClient.createVideo(
               {
-                prompt: `${effectivePrompt}，运镜：${node.data.cameraMove || "推镜 Dolly In"}`,
+                prompt: `${effectivePrompt}，运镜：${node.data.cameraMove || "推镜 Dolly In"}${
+                  hasSheetReference
+                    ? "。参考图只用于还原人物、道具、场景的造型与配色，最终画面必须是单一电影级镜头的实拍效果，禁止出现三视图排列、分格设定图、白底展示图或拼贴排版"
+                    : ""
+                }`,
                 providerId: node.data.providerId,
                 model: node.data.model,
                 duration: node.data.duration || 5,
