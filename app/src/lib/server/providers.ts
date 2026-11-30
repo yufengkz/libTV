@@ -427,7 +427,11 @@ export async function callImageGeneration(params: {
     } else if (item.url) {
       const remoteUrl = absolutizeMediaUrl(item.url, base);
       try {
-        const saved = await downloadRemoteMediaToLocal(remoteUrl, "png");
+        const saved = await downloadRemoteMediaToLocal(
+          remoteUrl,
+          "png",
+          key ? { Authorization: `Bearer ${key}` } : undefined
+        );
         images.push(saved.url);
       } catch {
         images.push(remoteUrl);
@@ -543,7 +547,13 @@ export async function createVideoTask(params: {
     const remoteVideoUrl = absolutizeMediaUrl(directUrl, base);
     let localUrl = remoteVideoUrl;
     try {
-      localUrl = (await downloadRemoteMediaToLocal(remoteVideoUrl, "mp4")).url;
+      localUrl = (
+        await downloadRemoteMediaToLocal(
+          remoteVideoUrl,
+          "mp4",
+          key ? { Authorization: `Bearer ${key}` } : undefined
+        )
+      ).url;
     } catch {
       // 保留远端地址
     }
@@ -610,7 +620,13 @@ export async function pollVideoTask(params: {
     }
     let localUrl = remoteUrl;
     try {
-      localUrl = (await downloadRemoteMediaToLocal(absolutizeMediaUrl(remoteUrl, base), "mp4")).url;
+      localUrl = (
+        await downloadRemoteMediaToLocal(
+          absolutizeMediaUrl(remoteUrl, base),
+          "mp4",
+          key ? { Authorization: `Bearer ${key}` } : undefined
+        )
+      ).url;
     } catch {
       // 保留远端地址
     }

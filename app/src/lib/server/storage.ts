@@ -515,8 +515,13 @@ export function saveDataUrlToMedia(dataUrl: string, fallbackExt = "png") {
   return saveMediaBuffer(buf, fallbackExt);
 }
 
-export async function downloadRemoteMediaToLocal(remoteUrl: string, fallbackExt = "png") {
-  const res = await fetch(remoteUrl, { signal: AbortSignal.timeout(120_000) });
+export async function downloadRemoteMediaToLocal(
+  remoteUrl: string,
+  fallbackExt = "png",
+  headers?: Record<string, string>
+) {
+  // 部分中转渠道（如 BeefTV 的 /videos/{id}/content）必须带鉴权头才允许下载，否则一律 401/404
+  const res = await fetch(remoteUrl, { headers, signal: AbortSignal.timeout(120_000) });
   if (!res.ok) {
     throw new Error(`下载远端媒体失败 (${res.status})`);
   }
