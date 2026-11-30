@@ -164,6 +164,69 @@ interface ProximityCandidate {
   type: PortType;
 }
 
+// 通道冲突（409）时用来救回「已经生成完、但还没落盘」的媒体结果：
+// 只把这些产出型字段合并进服务端最新版本，不动别人的排版/连线。
+const MEDIA_PATCH_KEYS = [
+  "generatedImages",
+  "activeImageIndex",
+  "history",
+  "activeHistoryIndex",
+  "generatedVideoUrl",
+  "generatedPoster",
+  "generatedAudioUrl",
+  "uploadedUrl",
+  "snapshotUrl",
+  "status",
+  "usedRealApi",
+  "lastRunMs",
+  "cacheFingerprint",
+] as const;
+
+function mergeGeneratedResultsIntoServer(
+  server: CanvasProject,
+  local: CanvasProject
+): CanvasProject {
+  const mergedNodes = server.nodes.map((sn) => {
+    const ln = local.nodes.find((n) => n.id === sn.id);
+    if (!ln) return sn;
+    const data = sn.data as Record<string, unknown>;
+    const localData = ln.data as Record<string, unknown>;
+    const patch: Record<string, unknown> = {};
+    let changed = false;
+    MEDIA_PATCH_KEYS.forEach((key) => {
+      const lv = localData[key];
+      const sv = data[key];
+      if (lv === undefined || lv === null) return;
+      if (Array.isArray(lv)) {
+        const svLen = Array.isArray(sv) ? (sv as unknown[]).length : -1;
+        if (lv.length > svLen) {
+          patch[key] = lv;
+          changed = true;
+        }
+        return;
+      }
+      if (typeof lv === "string") {
+        if (lv.length > 0 && lv !== sv) {
+          patch[key] = lv;
+          changed = true;
+        }
+        return;
+      }
+      if (typeof lv === "number" || typeof lv === "boolean") {
+        if (lv !== sv) {
+          patch[key] = lv;
+          changed = true;
+        }
+      }
+    });
+    if (!changed) return sn;
+    return { ...sn, data: { ...sn.data, ...patch } } as CanvasNode;
+  });
+  // 本地新建、服务端还没有的节点也一并补上，避免新节点直接消失
+  const extraNodes = local.nodes.filter((ln) => !server.nodes.some((sn) => sn.id === ln.id));
+  return { ...server, nodes: [...mergedNodes, ...extraNodes] };
+}
+
 function getPortPosition(node: CanvasNode, portId: string, dir: "in" | "out") {
   const list = dir === "in" ? node.inputs : node.outputs;
   const idx = Math.max(
@@ -644,11 +707,39 @@ export function CanvasEditor() {
       .catch((err) => {
         const status = (err as { status?: number })?.status;
         if (status === 409) {
-          // 陈旧写被服务端拒绝：不要覆盖别处的新版本，提示刷新而不是静默失败
-          setAutoSaveLabel("版本冲突：请刷新");
-          showToast(
-            "这个工程已在别处更新（另一个标签页或窗口），本次写入已拦下；请刷新页面加载最新版本再继续"
-          );
+          // 冲突不再直接丢弃本次写入：先把本地新生成/上传的媒体字段并进服务端最新版本，再重试保存。
+          // 否则「图生成完了但保存撞上 409」就会表现成图片凭空丢失（媒体文件还在磁盘）。
+          apiClient
+            .listProjects()
+            .then(({ projects }) => {
+              const latest = projects.find((x) => x.id === cleanForSave.id);
+              if (!latest) throw new Error("no-latest-project");
+              const merged = mergeGeneratedResultsIntoServer(latest, cleanForSave);
+              return apiClient
+                .saveProject(merged, keepalive, latest.updatedAt || 0)
+                .then((res) => ({ res, merged }));
+            })
+            .then(({ res, merged }) => {
+              const stamped: CanvasProject =
+                typeof res.projectUpdatedAt === "number"
+                  ? { ...merged, updatedAt: res.projectUpdatedAt }
+                  : merged;
+              if (typeof res.projectUpdatedAt === "number") {
+                serverVersionRef.current = { id: stamped.id, at: res.projectUpdatedAt };
+              }
+              saveProject(stamped);
+              projectChannelRef.current?.postMessage({ project: stamped });
+              lastSavedFingerprintRef.current = stableProjectFingerprint(stamped);
+              setProject((cur) => (cur.id === stamped.id ? stamped : cur));
+              setAutoSaveLabel("已自动合并保存");
+              showToast("别的窗口改过画布，已自动合并：排版用最新版本，刚生成的结果都保留");
+            })
+            .catch(() => {
+              setAutoSaveLabel("版本冲突：请刷新");
+              showToast(
+                "这个工程已在别处更新（另一个标签页或窗口），本次写入未能合并；请刷新页面加载最新版本再继续"
+              );
+            });
           return;
         }
         setAutoSaveLabel("已存本地");
