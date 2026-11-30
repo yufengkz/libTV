@@ -268,12 +268,27 @@ export function listProjectsServer(): CanvasProject[] {
   return deduped.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 }
 
-export function saveProjectServer(project: CanvasProject): CanvasProject[] {
+export function saveProjectServer(
+  project: CanvasProject,
+  baseUpdatedAt?: number
+): { projects: CanvasProject[]; conflict: boolean; projectUpdatedAt: number } {
   const list = listProjectsServer();
-  const updated = { ...project, updatedAt: Date.now() };
+  const existing = list.find((p) => p.id === project.id);
+  // 陈旧写保护：客户端提交时带上「它以为的版本号」，服务端已有更新版本就拒绝，
+  // 避免另一个开着的旧标签页把刚改好的工程盖回去。
+  if (
+    existing &&
+    typeof baseUpdatedAt === "number" &&
+    baseUpdatedAt > 0 &&
+    (existing.updatedAt || 0) > baseUpdatedAt + 500
+  ) {
+    return { projects: [...list], conflict: true, projectUpdatedAt: existing.updatedAt || 0 };
+  }
+  const now = Date.now();
+  const updated = { ...project, updatedAt: now };
   const next = [updated, ...list.filter((p) => p.id !== project.id)].slice(0, 50);
   writeJson(PROJECTS_FILE, next);
-  return next;
+  return { projects: next, conflict: false, projectUpdatedAt: now };
 }
 
 export function deleteProjectServer(projectId: string): CanvasProject[] {

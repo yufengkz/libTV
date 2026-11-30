@@ -99,6 +99,105 @@ function buildPrompt(type: ScriptAssetType, name: string, evidence: string[]): s
   );
 }
 
+const TYPE_BASE: Record<ScriptAssetType, number> = { character: 8, scene: 6, prop: 4 };
+
+/** 把资产名切成 2 字词块，用于判断「这一镜里到底提没提它」 */
+function nameTokens(name: string): string[] {
+  const clean = name.replace(/（.*?）/g, "").trim();
+  const segs = clean.split(/[·・\-—_／/ ]+/).filter(Boolean);
+  const tokens = new Set<string>();
+  for (const seg of segs) {
+    if (seg.length >= 2) tokens.add(seg);
+    for (let i = 0; i + 2 <= seg.length; i += 1) tokens.add(seg.slice(i, i + 2));
+  }
+  return [...tokens];
+}
+
+/** 单镜相关性打分：类别基础分 + 名字命中（全名权重高，两字词块次之）+ 只出现一镜的稀有度加成 */
+function scoreAsset(asset: ScriptAsset, shotTextValue: string): number {
+  let score = TYPE_BASE[asset.type];
+  if (shotTextValue.includes(asset.name)) {
+    score += 24;
+  } else {
+    nameTokens(asset.name).forEach((t) => {
+      if (shotTextValue.includes(t)) score += 6;
+    });
+  }
+  if (asset.shots.length === 1) score += 4;
+  return score;
+}
+
+export interface ShotRefPlanResult {
+  /** 每个镜头最终接哪些资产（顺序即参考图顺序） */
+  byShot: Map<string, ScriptAsset[]>;
+  /** 因为超出单镜上限没接进去的 */
+  dropped: Array<{ type: ScriptAssetType; name: string; shotNo: string }>;
+  /** 本来会被截断、为避免孤儿卡兜底补接的 */
+  backfilled: Array<{ type: ScriptAssetType; name: string; shotNo: string }>;
+}
+
+/**
+ * 按「这一镜到底提没提它」给资产排序分配参考图，而不是按「场景→角色→道具」硬排队。
+ * 老做法会让台词里是主角的道具（刀、钥匙）排在最后被上限截断，卡永远接不上线。
+ */
+export function planShotReferences(
+  assets: ScriptAsset[],
+  shotText: (shotNo: string) => string,
+  limit = 6
+): ShotRefPlanResult {
+  const byShot = new Map<string, ScriptAsset[]>();
+  const scores = new Map<string, number>();
+  const shotNos = [...new Set(assets.flatMap((a) => a.shots))].sort();
+
+  shotNos.forEach((shotNo) => {
+    const text = shotText(shotNo) || "";
+    const cands = assets
+      .filter((a) => a.shots.includes(shotNo))
+      .map((a) => ({ a, s: scoreAsset(a, text) }))
+      .sort(
+        (x, y) =>
+          y.s - x.s ||
+          TYPE_BASE[x.a.type] - TYPE_BASE[y.a.type] ||
+          x.a.name.localeCompare(y.a.name)
+      );
+    byShot.set(shotNo, cands.slice(0, limit).map((c) => c.a));
+    cands.forEach((c) => scores.set(`${shotNo}|${c.a.type}|${c.a.name}`, c.s));
+  });
+
+  // 孤儿兜底：任何资产卡至少挂进它最相关的一镜，避免画布上出现永远没连线的卡
+  const used = new Set<string>();
+  byShot.forEach((list) => list.forEach((a) => used.add(`${a.type}|${a.name}`)));
+  const backfilled: ShotRefPlanResult["backfilled"] = [];
+  assets.forEach((a) => {
+    const key = `${a.type}|${a.name}`;
+    if (used.has(key)) return;
+    let bestShot = a.shots[0];
+    let bestScore = -1;
+    a.shots.forEach((shotNo) => {
+      const s = scores.get(`${shotNo}|${a.type}|${a.name}`) ?? 0;
+      if (s > bestScore) {
+        bestScore = s;
+        bestShot = shotNo;
+      }
+    });
+    const list = byShot.get(bestShot) || [];
+    list.push(a);
+    byShot.set(bestShot, list);
+    used.add(key);
+    backfilled.push({ type: a.type, name: a.name, shotNo: bestShot });
+  });
+
+  const dropped: ShotRefPlanResult["dropped"] = [];
+  shotNos.forEach((shotNo) => {
+    const winners = new Set(byShot.get(shotNo)!.map((a) => `${a.type}|${a.name}`));
+    assets
+      .filter((a) => a.shots.includes(shotNo) && !winners.has(`${a.type}|${a.name}`))
+      .forEach((a) => dropped.push({ type: a.type, name: a.name, shotNo }));
+  });
+
+  return { byShot, dropped, backfilled };
+}
+
 /**
  * @param text 剧本原文（剧本节点的 synopsis）
  * @param fallbackShots 剧本节点已拆解出的分镜（没有【镜头N】块时用于兜底）

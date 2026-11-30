@@ -45,13 +45,16 @@ export const apiClient = {
 
   // 项目与资产持久化
   listProjects: () => jsonFetch<{ projects: CanvasProject[] }>("/api/projects"),
-  saveProject: (project: CanvasProject, keepalive = false) =>
-    jsonFetch<{ ok: boolean; projects: CanvasProject[] }>("/api/projects", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(project),
-      keepalive,
-    }),
+  saveProject: (project: CanvasProject, keepalive = false, baseUpdatedAt?: number) =>
+    jsonFetch<{ ok: boolean; conflict?: boolean; projects: CanvasProject[]; projectUpdatedAt?: number }>(
+      "/api/projects",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ project, baseUpdatedAt }),
+        keepalive,
+      }
+    ),
   deleteProject: (id: string) =>
     jsonFetch<{ ok: boolean; projects: CanvasProject[] }>(
       `/api/projects?id=${encodeURIComponent(id)}`,

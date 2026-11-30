@@ -93,6 +93,7 @@ import {
   deleteProject,
   loadAssets,
   loadProjects,
+  mergeProjectsByNewest,
   saveAsset,
   saveProject,
 } from "@/lib/storage";
@@ -107,7 +108,7 @@ import {
   compileMultiAnglePrompt,
   compileRelightPrompt,
 } from "@/lib/promptCompiler";
-import { parseScriptAssets } from "@/lib/scriptAssets";
+import { parseScriptAssets, planShotReferences } from "@/lib/scriptAssets";
 import { parseScriptDialogue } from "@/lib/scriptVoice";
 import { CanvasNodeCard } from "./CanvasNodeCard";
 import { AgentSidebar } from "./AgentSidebar";
@@ -489,6 +490,8 @@ export function CanvasEditor() {
   const projectRef = useRef(project);
   projectRef.current = project;
   const hydratedRef = useRef(false);
+  // 这个标签页「以为的」服务端版本号，用于拒绝陈旧写（多标签页 / 换机器时的旧快照）
+  const serverVersionRef = useRef<{ id: string; at: number }>({ id: "", at: 0 });
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -537,8 +540,13 @@ export function CanvasEditor() {
     apiClient
       .listProjects()
       .then((res) => {
-        const allProjects = res.projects.length > 0 ? res.projects : stored;
+        // 服务端镜像与本地快照按 updatedAt 取新：谁新用谁，避免旧缓存回写覆盖刚改好的工程
+        const merged = mergeProjectsByNewest(res.projects, stored);
+        const allProjects = merged.projects.length > 0 ? merged.projects : stored;
         if (allProjects.length > 0) setSavedProjects(allProjects);
+        merged.localWinners.forEach((p) => {
+          apiClient.saveProject(p).catch(() => {});
+        });
 
         if (urlProjectId) {
           const found = allProjects.find((p) => p.id === urlProjectId);
@@ -588,6 +596,14 @@ export function CanvasEditor() {
     };
   }, [searchParams]);
 
+  // 切换工程时记住「它加载时的服务端版本」，后续写入都以此为基线
+  useEffect(() => {
+    if (!hydratedRef.current || !project?.id) return;
+    if (serverVersionRef.current.id !== project.id) {
+      serverVersionRef.current = { id: project.id, at: project.updatedAt || 0 };
+    }
+  }, [project?.id, project?.updatedAt]);
+
   // 立即将当前项目刷盘保存（支持 blur / 切项目 / 页面刷新 beforeunload，避免防抖延迟丢失改名）
   const flushSaveProject = useCallback((target: CanvasProject, keepalive = false) => {
     if (!hydratedRef.current) return;
@@ -604,10 +620,15 @@ export function CanvasEditor() {
     // localStorage 仅静默做离线兜底，不再覆盖 savedProjects UI 状态（杜绝 28 -> 2 -> 28 闪烁）
     saveProject(cleanForSave);
     const targetFingerprint = stableProjectFingerprint(target);
+    const baseVersion =
+      serverVersionRef.current.id === cleanForSave.id ? serverVersionRef.current.at : 0;
     apiClient
-      .saveProject(cleanForSave, keepalive)
+      .saveProject(cleanForSave, keepalive, baseVersion > 0 ? baseVersion : undefined)
       .then((res) => {
         if (Array.isArray(res.projects)) setSavedProjects(res.projects);
+        if (typeof res.projectUpdatedAt === "number") {
+          serverVersionRef.current = { id: cleanForSave.id, at: res.projectUpdatedAt };
+        }
         lastSavedFingerprintRef.current = targetFingerprint;
         // 只有当前画布内容与刚保存的一致时才显示“已自动保存”；
         // 保存期间若又有新改动，待命的防抖保存会接手，提示保持“保存中...”不动。
@@ -615,10 +636,19 @@ export function CanvasEditor() {
           setAutoSaveLabel("已自动保存");
         }
       })
-      .catch(() => {
+      .catch((err) => {
+        const status = (err as { status?: number })?.status;
+        if (status === 409) {
+          // 陈旧写被服务端拒绝：不要覆盖别处的新版本，提示刷新而不是静默失败
+          setAutoSaveLabel("版本冲突：请刷新");
+          showToast(
+            "这个工程已在别处更新（另一个标签页或窗口），本次写入已拦下；请刷新页面加载最新版本再继续"
+          );
+          return;
+        }
         setAutoSaveLabel("已存本地");
       });
-  }, []);
+  }, [showToast]);
 
   // Auto-save to localStorage + 本地服务端磁盘（初始化恢复完成后才允许写入，防止空模板覆盖用户项目）
   // 提示只在内容性改动时翻动：视频生成轮询每 3.5 秒更新节点 progress/status，
@@ -1948,9 +1978,34 @@ export function CanvasEditor() {
       const bp = NODE_BLUEPRINTS.image;
       const newNodes: CanvasNode[] = [];
       const madeByKey = new Map<string, CanvasNode>();
-      const MAX_REFS_PER_SHOT = 5;
+      const MAX_REFS_PER_SHOT = 6;
+      const labelOf = (type: string, name: string) =>
+        `${type === "character" ? "角色" : type === "scene" ? "场景" : "道具"} · ${name}`;
 
+      // 幂等：同名资产卡已存在就复用，只补缺的，避免重复建卡；随后按新的相关性规则重连参考图
+      const typeOfLabel: Record<string, "character" | "scene" | "prop"> = {
+        角色: "character",
+        场景: "scene",
+        道具: "prop",
+      };
+      const existingAssets = new Map<string, CanvasNode>();
+      existing.forEach((n) => {
+        if (n.kind !== "image") return;
+        const m = n.title.trim().match(/^(角色|场景|道具)\s*·\s*(.+)$/);
+        if (!m) return;
+        const t = typeOfLabel[m[1]];
+        if (t) existingAssets.set(`${t}|${m[2].trim()}`, n);
+      });
+
+      let reusedCount = 0;
       assets.forEach((asset, i) => {
+        const key = `${asset.type}|${asset.name}`;
+        const reused = existingAssets.get(key);
+        if (reused) {
+          reusedCount += 1;
+          madeByKey.set(key, reused);
+          return;
+        }
         const col = Math.floor(i / 4);
         const row = i % 4;
         const rawX = scriptNode.x - (bp.width + 60) * (col + 1);
@@ -1960,7 +2015,7 @@ export function CanvasEditor() {
           ...newNodes,
         ]);
         const node = createNode("image", pos.x, pos.y, {
-          title: `${asset.type === "character" ? "角色" : asset.type === "scene" ? "场景" : "道具"} · ${asset.name}`,
+          title: labelOf(asset.type, asset.name),
           data: {
             prompt: asset.prompt,
             imageMode: asset.type === "character" ? "角色三视图" : "文生图",
@@ -1970,32 +2025,33 @@ export function CanvasEditor() {
           },
         });
         newNodes.push(node);
-        madeByKey.set(`${asset.type}|${asset.name}`, node);
+        madeByKey.set(key, node);
       });
-
-      // 按镜头聚合，按优先级截断
-      const byShot = new Map<string, CanvasNode[]>();
-      const weight = (t: string) => (t === "scene" ? 0 : t === "character" ? 1 : 2);
-      [...assets]
-        .sort((a, b) => weight(a.type) - weight(b.type) || b.shots.length - a.shots.length)
-        .forEach((asset) => {
-          const node = madeByKey.get(`${asset.type}|${asset.name}`);
-          if (!node) return;
-          asset.shots.forEach((shotNo) => {
-            const list = byShot.get(shotNo) || [];
-            if (list.length < MAX_REFS_PER_SHOT) list.push(node);
-            byShot.set(shotNo, list);
-          });
-        });
 
       const imageNodesByShot = existing.filter(
         (n) => n.kind === "image" && /^S\d/.test(n.title.trim())
       );
+      // 打分用的是「这一镜自己的文本」：关键帧标题 + 剧本镜头的画面/台词
+      const shotText = (shotNo: string) => {
+        const shot = (scriptNode.data.shots || []).find((s) => (s.shotNo || "").trim() === shotNo);
+        const keyTitle =
+          imageNodesByShot.find((n) => n.title.trim().startsWith(shotNo))?.title || "";
+        return [keyTitle, shot?.description, shot?.dialogue].filter(Boolean).join(" ");
+      };
+      const plan = planShotReferences(assets, shotText, MAX_REFS_PER_SHOT);
+
+      // 先摘掉这批资产卡原有到关键帧的参考图连线，再按新规则重接（不重复、不留残边）
+      const assetNodeIds = new Set([...madeByKey.values()].map((n) => n.id));
+      const keptEdges = projectRef.current.edges.filter(
+        (e) => !(e.type === "image" && assetNodeIds.has(e.sourceId))
+      );
       const newEdges: CanvasEdge[] = [];
-      byShot.forEach((nodes, shotNo) => {
+      plan.byShot.forEach((plannedAssets, shotNo) => {
         const target = imageNodesByShot.find((n) => n.title.trim().startsWith(shotNo));
         if (!target) return;
-        nodes.forEach((node) => {
+        plannedAssets.forEach((asset) => {
+          const node = madeByKey.get(`${asset.type}|${asset.name}`);
+          if (!node) return;
           newEdges.push({
             id: nextId("edge"),
             sourceId: node.id,
@@ -2010,15 +2066,21 @@ export function CanvasEditor() {
       setProject((cur) => ({
         ...cur,
         nodes: [...cur.nodes, ...newNodes],
-        edges: [...cur.edges, ...newEdges],
+        edges: [...keptEdges, ...newEdges],
       }));
-      showToast(
-        `已从剧本提取 ${assets.length} 个资产（角色 ${
-          assets.filter((a) => a.type === "character").length
-        } / 场景 ${assets.filter((a) => a.type === "scene").length} / 道具 ${
-          assets.filter((a) => a.type === "prop").length
-        }），自动连入 ${newEdges.length} 条参考图连线（单镜上限 ${MAX_REFS_PER_SHOT} 个）`
-      );
+
+      let msg = `按剧本重连 ${assets.length} 个资产（复用 ${reusedCount} / 新建 ${newNodes.length}），参考图连线 ${newEdges.length} 条（单镜上限 ${MAX_REFS_PER_SHOT} 个）`;
+      if (plan.backfilled.length > 0) {
+        msg += `；兜底补连 ${plan.backfilled
+          .map((b) => `${labelOf(b.type, b.name)}→${b.shotNo}`)
+          .join("、")}`;
+      }
+      if (plan.dropped.length > 0) {
+        msg += `；超上限未接入 ${plan.dropped
+          .map((d) => `${d.shotNo} ${labelOf(d.type, d.name)}`)
+          .join("、")}`;
+      }
+      showToast(msg);
       // 批量建卡不保留指令框，避免遮挡刚排好的资产区
       setExpandedOmnibarNodeId(null);
     },
@@ -5085,121 +5147,20 @@ export function CanvasEditor() {
                   ? Math.min(640, vpW - 32)
                   : Math.min(580, vpW - 32);
               const estOmniH = primarySelectedNode.kind === "text" ? 156 : 216;
-              const bottomDockLimit = vpH - 76;
-
-              // 智能无遮挡锚定策略：优先正下方（居中，不行则同层滑移/逐层下沉找最近空位）-> 右侧 -> 左侧 -> 悬浮条上方 -> 贴底，绝不盖住当前选中节点本体
-              let omniLeft = Math.max(
-                estOmniW / 2 + 16,
-                Math.min(nodeCenterX, vpW - estOmniW / 2 - 16)
+              // 指令栏严格跟随选中节点：正下方居中；下方放不下就翻到正上方；再不够才贴视口底边，
+              // 但 x 始终锁在节点中线。不再为了“避开其他节点”把指令栏甩到视口底部——那样会和节点彻底脱节。
+              const omniLeft = Math.max(
+                estOmniW / 2 + 14,
+                Math.min(nodeCenterX, Math.max(estOmniW / 2 + 14, vpW - estOmniW / 2 - 14))
               );
-              // 悬浮条落点不得盖住其他节点：用 DOM 实测其他节点的矩形做遮挡判断，
-              // 否则左侧/右侧停靠时会压住相邻节点的端口（端口点不到，拉线无法开始）。
-              // 矩形只实测一次，供重叠判断与滑移/下沉搜索复用。
-              const otherNodeRects = project.nodes
-                .filter((n) => n.id !== primarySelectedNode.id)
-                .map((n) => {
-                  const el = vpEl?.querySelector(`[data-node-id="${n.id}"]`) as HTMLElement | null;
-                  const r = el?.getBoundingClientRect();
-                  return {
-                    left: r && vpRect ? r.left - vpRect.left : project.viewport.x + n.x * zoom,
-                    right: r && vpRect ? r.right - vpRect.left : project.viewport.x + (n.x + n.width) * zoom,
-                    top: r && vpRect ? r.top - vpRect.top : project.viewport.y + n.y * zoom,
-                    bottom: r && vpRect ? r.bottom - vpRect.top : project.viewport.y + (n.y + n.height) * zoom,
-                  };
-                });
-              const omniOverlaps = (centerX: number, top: number) => {
-                const oLeft = centerX - estOmniW / 2;
-                const oRight = centerX + estOmniW / 2;
-                const oBottom = top + estOmniH;
-                const M = 8;
-                return otherNodeRects.some(
-                  (r) => oLeft < r.right + M && oRight > r.left - M && top < r.bottom + M && oBottom > r.top - M
-                );
-              };
-              // 在给定 top 下，找离 nodeCenterX 最近的不与任何节点重叠的指令框中心 x；无空位返回 null。
-              // 每个在 y 上相交的相邻节点，把它的左右边界换算成中心 x 的禁入区间；
-              // 取禁区并集的补集里离 nodeCenterX 最近的点（禁区端点外扩 1px，避开浮点边界恰好贴边）。
-              const nearestFreeCenterX = (top: number): number | null => {
-                const M = 8;
-                const minCx = estOmniW / 2 + 16;
-                const maxCx = vpW - estOmniW / 2 - 16;
-                if (minCx > maxCx) return null;
-                const blocked: Array<[number, number]> = [];
-                for (const r of otherNodeRects) {
-                  if (top < r.bottom + M && top + estOmniH > r.top - M) {
-                    blocked.push([r.left - M - estOmniW / 2 - 1, r.right + M + estOmniW / 2 + 1]);
-                  }
-                }
-                blocked.sort((a, b) => a[0] - b[0]);
-                let best: number | null = null;
-                let bestDist = Infinity;
-                const consider = (cx: number) => {
-                  if (cx < minCx || cx > maxCx) return;
-                  const d = Math.abs(cx - nodeCenterX);
-                  if (d < bestDist) {
-                    bestDist = d;
-                    best = cx;
-                  }
-                };
-                let cursor = minCx;
-                for (const [lo, hi] of blocked) {
-                  if (hi < cursor) continue;
-                  if (lo > cursor) {
-                    // [cursor, lo] 为空闲段：nodeCenterX 在段内取它，否则取离它最近的端点
-                    consider(Math.max(cursor, Math.min(nodeCenterX, lo)));
-                  }
-                  cursor = Math.max(cursor, hi);
-                  if (cursor > maxCx) break;
-                }
-                if (cursor <= maxCx) consider(Math.max(cursor, Math.min(nodeCenterX, maxCx)));
-                return best;
-              };
-              // 正下方找最近空位：候选 top 只有“紧贴节点下方”和“每个邻节点底边 + 8px”这两类——
-              // 节点的遮挡只在这些分界处变化，取其中最小的、能放下指令框的那一层，就是离节点最近的空位；
-              // 每层都先左右滑移找最近中心 x，再用 DOM 实测矩形验算，绝不盖住别的节点。
-              const findBelowSlot = (): { top: number; cx: number } | null => {
-                const maxTop = bottomDockLimit - estOmniH;
-                const candidateTops = new Set<number>([nodeBottom + 12]);
-                for (const r of otherNodeRects) {
-                  const t = Math.ceil(r.bottom + 8);
-                  if (t >= nodeBottom + 12 && t <= maxTop) candidateTops.add(t);
-                }
-                const tops = [...candidateTops].sort((a, b) => a - b);
-                for (const top of tops) {
-                  const cx = nearestFreeCenterX(top);
-                  if (cx !== null && !omniOverlaps(cx, top)) return { top, cx };
-                }
-                return null;
-              };
-              const sideOmniTop = Math.max(16, Math.min(nodeTop, bottomDockLimit - estOmniH));
-              const rightOmniLeft = Math.min(vpW - estOmniW / 2 - 16, nodeRight + 16 + estOmniW / 2);
-              const leftOmniLeft = Math.max(estOmniW / 2 + 16, nodeLeft - 16 - estOmniW / 2);
-
-              let omniTop = nodeBottom + 12;
-
-              if (nodeBottom + 12 + estOmniH <= bottomDockLimit && !omniOverlaps(omniLeft, nodeBottom + 12)) {
-                omniTop = nodeBottom + 12;
-              } else {
-                // 正下方居中被邻节点挡住时，先在正下方找最近空位（同层滑移，滑不开再逐层下沉），
-                // 再试右侧/左侧/悬浮条上方，最后才贴底停靠——贴底时中心 x 也取最近空位，不再居中压住别的节点。
-                const belowSlot = findBelowSlot();
-                if (belowSlot) {
-                  omniLeft = belowSlot.cx;
-                  omniTop = belowSlot.top;
-                } else if (vpW - nodeRight >= estOmniW + 24 && !omniOverlaps(rightOmniLeft, sideOmniTop)) {
-                  omniLeft = rightOmniLeft;
-                  omniTop = sideOmniTop;
-                } else if (nodeLeft >= estOmniW + 24 && !omniOverlaps(leftOmniLeft, sideOmniTop)) {
-                  omniLeft = leftOmniLeft;
-                  omniTop = sideOmniTop;
-                } else if (toolbarTop - 10 - estOmniH >= 12) {
-                  omniTop = toolbarTop - 10 - estOmniH;
-                } else {
-                  omniTop = Math.max(16, bottomDockLimit - estOmniH);
-                  const fallbackCx = nearestFreeCenterX(omniTop);
-                  if (fallbackCx !== null) omniLeft = fallbackCx;
-                }
-              }
+              const belowTop = nodeBottom + 12;
+              const aboveTop = nodeTop - 12 - estOmniH;
+              const omniTop =
+                belowTop + estOmniH <= vpH - 12
+                  ? belowTop
+                  : aboveTop >= 12
+                  ? aboveTop
+                  : Math.max(12, vpH - estOmniH - 12);
 
               const hasCompareSource = Boolean(getCompareSourceForNode(primarySelectedNode));
 

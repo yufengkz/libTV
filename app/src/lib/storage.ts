@@ -57,8 +57,31 @@ export function saveProject(project: CanvasProject): CanvasProject[] {
   return trimmed;
 }
 
-export function deleteProject(projectId: string): CanvasProject[] {
-  if (typeof window === "undefined") return [];
+/**
+ * 服务端镜像与浏览器本地快照按 id 取「updatedAt 更新的一方」，
+ * 避免刷新时用旧缓存把服务端刚写入的改动盖回去（反过来也一样）。
+ * 只比较同 id 的条目，本地独有的不会凭空复活已删除的工程。
+ */
+export function mergeProjectsByNewest(
+  serverProjects: CanvasProject[],
+  localProjects: CanvasProject[]
+): { projects: CanvasProject[]; localWinners: CanvasProject[] } {
+  const byId = new Map<string, CanvasProject>();
+  serverProjects.forEach((p) => byId.set(p.id, p));
+  const localWinners: CanvasProject[] = [];
+  localProjects.forEach((lp) => {
+    const sp = byId.get(lp.id);
+    if (!sp) return;
+    if ((lp.updatedAt || 0) > (sp.updatedAt || 0)) {
+      byId.set(lp.id, lp);
+      localWinners.push(lp);
+    }
+  });
+  const projects = [...byId.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  return { projects, localWinners };
+}
+
+export function deleteProject(projectId: string): CanvasProject[] {  if (typeof window === "undefined") return [];
   const next = loadProjects().filter((p) => p.id !== projectId);
   try {
     window.localStorage.setItem(PROJECTS_KEY, JSON.stringify(next));

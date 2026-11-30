@@ -35,7 +35,7 @@
       "id": "muse2api-local",
       "name": "本地 Muse2API / 逆向池",
       "protocol": "openai",
-      "baseUrl": "http://127.0.0.1:18610/v1",
+      "baseUrl": "http://127.0.0.1:18620/v1",
       "apiKey": "m2a_muse_studio_local_2026",
       "enabled": true,
       "chatModels": [

@@ -13,6 +13,19 @@ function normalizeBaseUrl(url: string): string {
   return url.trim().replace(/\/+$/, "");
 }
 
+// 上游常返回相对路径（如 /v1/media/xxx.webp），需按渠道 baseUrl 补全后再下载
+function absolutizeMediaUrl(mediaUrl: string, baseUrl?: string): string {
+  const raw = String(mediaUrl || "").trim();
+  if (!raw) return raw;
+  if (/^(https?:|data:|blob:)/i.test(raw)) return raw;
+  if (!baseUrl) return raw;
+  try {
+    return new URL(raw, normalizeBaseUrl(baseUrl) + "/").toString();
+  } catch {
+    return raw;
+  }
+}
+
 export function resolveProvider(
   capability: "chat" | "image" | "video" | "audio",
   overrideProviderId?: string,
@@ -362,11 +375,12 @@ export async function callImageGeneration(params: {
       const saved = saveMediaBuffer(Buffer.from(item.b64_json, "base64"), "png");
       images.push(saved.url);
     } else if (item.url) {
+      const remoteUrl = absolutizeMediaUrl(item.url, base);
       try {
-        const saved = await downloadRemoteMediaToLocal(item.url, "png");
+        const saved = await downloadRemoteMediaToLocal(remoteUrl, "png");
         images.push(saved.url);
       } catch {
-        images.push(item.url);
+        images.push(remoteUrl);
       }
     }
   }
@@ -451,9 +465,10 @@ export async function createVideoTask(params: {
     data.data?.[0]?.url;
 
   if (directUrl) {
-    let localUrl = directUrl;
+    const remoteVideoUrl = absolutizeMediaUrl(directUrl, base);
+    let localUrl = remoteVideoUrl;
     try {
-      localUrl = (await downloadRemoteMediaToLocal(directUrl, "mp4")).url;
+      localUrl = (await downloadRemoteMediaToLocal(remoteVideoUrl, "mp4")).url;
     } catch {
       // 保留远端地址
     }
@@ -520,7 +535,7 @@ export async function pollVideoTask(params: {
     }
     let localUrl = remoteUrl;
     try {
-      localUrl = (await downloadRemoteMediaToLocal(remoteUrl, "mp4")).url;
+      localUrl = (await downloadRemoteMediaToLocal(absolutizeMediaUrl(remoteUrl, base), "mp4")).url;
     } catch {
       // 保留远端地址
     }
