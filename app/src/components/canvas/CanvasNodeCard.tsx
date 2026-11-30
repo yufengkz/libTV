@@ -1130,7 +1130,7 @@ export function CanvasNodeCard({
                   <img
                     src={currentImg}
                     alt={node.title}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-contain"
                   />
                   {!node.data.generatedImages?.length && !node.data.uploadedUrl && (
                     <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-medium text-[#09caf5]">
@@ -1368,7 +1368,7 @@ export function CanvasNodeCard({
 
             <div className="relative aspect-video overflow-hidden rounded-lg border border-white/10 bg-[#0f1318]">
               {currentImg ? (
-                <img src={currentImg} alt={node.title} className="h-full w-full object-cover" />
+                <img src={currentImg} alt={node.title} className="h-full w-full object-contain" />
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-1 text-[11px] text-white/40">
                   <Film className="size-5 text-teal-400/50" />

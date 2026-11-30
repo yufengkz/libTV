@@ -47,18 +47,18 @@ export function CompareLightbox({ lightbox, onClose }: CompareLightboxProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/88 p-6 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/88 p-3 backdrop-blur-sm sm:p-6"
       onClick={onClose}
     >
       <div
-        className="animate-float-in relative flex max-w-5xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#14151a] shadow-[0_28px_80px_rgba(0,0,0,0.85)]"
+        className="animate-float-in relative flex max-h-[92vh] max-w-[92vw] flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#14151a] shadow-[0_28px_80px_rgba(0,0,0,0.85)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative flex max-h-[78vh] items-center justify-center bg-[#0b0c10]">
+        <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-[#0b0c10]">
           {comparing && canCompare ? (
             <div
               onPointerDown={handlePointerSlide}
-              className="relative cursor-ew-resize select-none overflow-hidden"
+              className="relative max-h-full max-w-full cursor-ew-resize select-none overflow-hidden"
             >
               {/* After (Current) */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -66,7 +66,7 @@ export function CompareLightbox({ lightbox, onClose }: CompareLightboxProps) {
                 src={lightbox.url}
                 alt={lightbox.title}
                 draggable={false}
-                className="block max-h-[76vh] max-w-[84vw] object-contain"
+                className="block max-h-[calc(92vh-76px)] max-w-[88vw] object-contain"
               />
               {/* Before (Clipped overlay) */}
               <div
@@ -103,7 +103,7 @@ export function CompareLightbox({ lightbox, onClose }: CompareLightboxProps) {
             <img
               src={lightbox.url}
               alt={lightbox.title}
-              className="block max-h-[78vh] max-w-[84vw] object-contain"
+              className="block max-h-[calc(92vh-76px)] max-w-[88vw] object-contain"
             />
           )}
         </div>
