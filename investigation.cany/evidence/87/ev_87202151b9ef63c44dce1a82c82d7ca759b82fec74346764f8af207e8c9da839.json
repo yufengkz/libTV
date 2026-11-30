@@ -1,0 +1,463 @@
+{
+  "id": "ev_87202151b9ef63c44dce1a82c82d7ca759b82fec74346764f8af207e8c9da839",
+  "subject": {
+    "kind": "website",
+    "name": "http://127.0.0.1:58429/"
+  },
+  "operation": "web_site_capture",
+  "params": {
+    "include_html": false,
+    "max_height": 12000,
+    "noise_pass": false,
+    "visitor_view": false,
+    "widths": [
+      1440,
+      768,
+      390
+    ]
+  },
+  "result": {
+    "counts": {
+      "forms": 0,
+      "headings": 0,
+      "images": 1,
+      "links": 1,
+      "outline": 201
+    },
+    "design": {
+      "backgrounds": [
+        {
+          "count": 28,
+          "value": "#fbbf2461"
+        },
+        {
+          "count": 12,
+          "value": "#ffffff1a"
+        },
+        {
+          "count": 10,
+          "value": "#ffffff08"
+        },
+        {
+          "count": 10,
+          "value": "#ffffff12"
+        },
+        {
+          "count": 9,
+          "value": "#171717"
+        },
+        {
+          "count": 8,
+          "value": "#111114"
+        },
+        {
+          "count": 6,
+          "value": "#ffffff0f"
+        },
+        {
+          "count": 6,
+          "value": "#09caf5"
+        },
+        {
+          "count": 6,
+          "value": "#000000b3"
+        },
+        {
+          "count": 5,
+          "value": "#171717f2"
+        },
+        {
+          "count": 5,
+          "value": "#1e1e21"
+        },
+        {
+          "count": 3,
+          "value": "#34d399"
+        },
+        {
+          "count": 3,
+          "value": "#fbbf24"
+        },
+        {
+          "count": 2,
+          "value": "#141414"
+        },
+        {
+          "count": 2,
+          "value": "#141417"
+        },
+        {
+          "count": 2,
+          "value": "#a78bfa"
+        }
+      ],
+      "css_variables": {
+        "--animate-spin": "spin 1s linear infinite",
+        "--aspect-video": "16/9",
+        "--banner-height": "60px",
+        "--bg-brand-soft": "#08b6dd1f",
+        "--bg-brand-soft-strong": "#31d2f626",
+        "--bg-card-subtle": "#ffffff0d",
+        "--bg-chip-dark": "#363636",
+        "--bg-danger-soft": "#f871711a",
+        "--bg-glass-active": "#1f1f1ff2",
+        "--bg-page": "#141414",
+        "--bg-pill-subtle": "#ffffff0f",
+        "--bg-sidebar": "#121212",
+        "--bg-surface": "#171717",
+        "--bg-surface-elevated": "#1f1f1f",
+        "--bg-surface-hover": "#262626",
+        "--blur-md": "12px",
+        "--blur-xs": "4px",
+        "--border-default": "#ffffff1f",
+        "--border-strong": "#fff3",
+        "--border-subtle": "#ffffff14",
+        "--color-amber-200": "oklch(92.4% .12 95.746)",
+        "--color-amber-300": "oklch(87.9% .169 91.605)",
+        "--color-amber-400": "oklch(82.8% .189 84.429)",
+        "--color-amber-500": "oklch(76.9% .188 70.08)",
+        "--color-black": "#000",
+        "--color-emerald-300": "oklch(84.5% .143 164.978)",
+        "--color-emerald-400": "oklch(76.5% .177 163.223)",
+        "--color-emerald-500": "oklch(69.6% .17 162.48)",
+        "--color-pink-400": "oklch(71.8% .202 349.761)",
+        "--color-pink-500": "oklch(65.6% .241 354.308)",
+        "--color-red-400": "oklch(70.4% .191 22.216)",
+        "--color-red-500": "oklch(63.7% .237 25.331)",
+        "--color-teal-300": "oklch(85.5% .138 181.071)",
+        "--color-teal-400": "oklch(77.7% .152 181.912)",
+        "--color-white": "#fff",
+        "--container-4xl": "56rem",
+        "--default-font-family": "var(--font-sans)",
+        "--default-mono-font-family": "var(--font-mono)",
+        "--default-transition-duration": ".15s",
+        "--default-transition-timing-function": "cubic-bezier(.4,0,.2,1)",
+        "--fg-brand": "#04caf6",
+        "--fg-brand-bright": "#09caf5",
+        "--fg-brand-dark": "#04202f",
+        "--fg-danger": "#f87171",
+        "--fg-default": "#f7f7f7",
+        "--fg-muted": "#fff9",
+        "--fg-secondary": "#a8a8a8",
+        "--fg-subtle": "#ffffff4d",
+        "--fg-white": "#fff",
+        "--font-mono": "ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,\"Liberation Mono\",\"Courier New\",monospace",
+        "--font-sans": "-apple-system,system-ui,\"PingFang SC\",Inter,\"Noto Sans SC\",\"Microsoft YaHei\",sans-serif,\"Apple Color Emoji\",\"Segoe UI Em",
+        "--font-weight-bold": "700",
+        "--font-weight-medium": "500",
+        "--font-weight-semibold": "600",
+        "--header-height": "64px",
+        "--leading-relaxed": "1.625",
+        "--leading-snug": "1.375",
+        "--radius-2xl": "16px",
+        "--radius-3xl": "20px",
+        "--radius-full": "9999px",
+        "--radius-lg": "8px",
+        "--radius-md": "6px",
+        "--radius-sm": "4px",
+        "--radius-xl": "12px",
+        "--sidebar-width": "240px",
+        "--spacing": ".25rem",
+        "--tracking-tight": "-.025em",
+        "--tracking-wider": ".05em"
+      },
+      "font_faces": [],
+      "font_sizes": [
+        {
+          "count": 23,
+          "value": "10px"
+        },
+        {
+          "count": 16,
+          "value": "11px"
+        },
+        {
+          "count": 16,
+          "value": "12px"
+        },
+        {
+          "count": 5,
+          "value": "9px"
+        },
+        {
+          "count": 1,
+          "value": "14px"
+        },
+        {
+          "count": 1,
+          "value": "13px"
+        }
+      ],
+      "font_weights": [
+        {
+          "count": 34,
+          "value": "400"
+        },
+        {
+          "count": 19,
+          "value": "500"
+        },
+        {
+          "count": 6,
+          "value": "600"
+        },
+        {
+          "count": 3,
+          "value": "700"
+        }
+      ],
+      "fonts": [
+        {
+          "count": 59,
+          "value": "-apple-system, system-ui, \"PingFang SC\", Inter, \"Noto Sans SC\", \"Microsoft YaHei\", sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\""
+        },
+        {
+          "count": 3,
+          "value": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace"
+        }
+      ],
+      "max_widths": [],
+      "radii": [
+        {
+          "count": 55,
+          "value": "9999px"
+        },
+        {
+          "count": 43,
+          "value": "6px"
+        },
+        {
+          "count": 26,
+          "value": "8px"
+        },
+        {
+          "count": 25,
+          "value": "12px"
+        },
+        {
+          "count": 21,
+          "value": "4px"
+        },
+        {
+          "count": 5,
+          "value": "14px"
+        },
+        {
+          "count": 5,
+          "value": "13px 13px 0px 0px"
+        },
+        {
+          "count": 2,
+          "value": "16px"
+        },
+        {
+          "count": 1,
+          "value": "0px 0px 4px"
+        },
+        {
+          "count": 1,
+          "value": "12px 12px 0px 0px"
+        }
+      ],
+      "shadows": [
+        {
+          "count": 5,
+          "value": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.55) 0px 14px 34px 0px"
+        },
+        {
+          "count": 2,
+          "value": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.25) 0px 25px 50px -12px"
+        },
+        {
+          "count": 2,
+          "value": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px"
+        },
+        {
+          "count": 1,
+          "value": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+        },
+        {
+          "count": 1,
+          "value": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(255, 255, 255) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+        },
+        {
+          "count": 1,
+          "value": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.776877 -0.107117 -0.0919868 / 0.5) 0px 0px 0px 1px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+        },
+        {
+          "count": 1,
+          "value": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.765 -0.169466 0.0510906 / 0.3) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+        },
+        {
+          "count": 1,
+          "value": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.718 0.198783 -0.0359065 / 0.3) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+        }
+      ],
+      "spacing": [
+        {
+          "count": 96,
+          "value": "10px"
+        },
+        {
+          "count": 95,
+          "value": "4px"
+        },
+        {
+          "count": 88,
+          "value": "8px"
+        },
+        {
+          "count": 65,
+          "value": "6px"
+        },
+        {
+          "count": 54,
+          "value": "2px"
+        },
+        {
+          "count": 49,
+          "value": "12px"
+        },
+        {
+          "count": 2,
+          "value": "14px"
+        }
+      ],
+      "text_colors": [
+        {
+          "count": 17,
+          "value": "#ffffff"
+        },
+        {
+          "count": 12,
+          "value": "#ffffff80"
+        },
+        {
+          "count": 7,
+          "value": "#ffffffa6"
+        },
+        {
+          "count": 6,
+          "value": "#ffffff73"
+        },
+        {
+          "count": 3,
+          "value": "#ffffffd9"
+        },
+        {
+          "count": 2,
+          "value": "#04202f"
+        },
+        {
+          "count": 2,
+          "value": "#f7f7f7"
+        },
+        {
+          "count": 2,
+          "value": "#ffffff99"
+        },
+        {
+          "count": 2,
+          "value": "#fbbf24"
+        },
+        {
+          "count": 1,
+          "value": "#ffffffbf"
+        },
+        {
+          "count": 1,
+          "value": "#5ee9b5"
+        },
+        {
+          "count": 1,
+          "value": "#c4b5fd"
+        },
+        {
+          "count": 1,
+          "value": "#ffffffe6"
+        },
+        {
+          "count": 1,
+          "value": "#09caf5"
+        },
+        {
+          "count": 1,
+          "value": "#00d492"
+        },
+        {
+          "count": 1,
+          "value": "#ffb900"
+        }
+      ]
+    },
+    "files": [
+      "README.md",
+      "capture.json"
+    ],
+    "html_bytes": 0,
+    "output_directory": "/Users/boss/Desktop/my/libTV/checks/round-3",
+    "screenshots": [
+      {
+        "css_width": 1440,
+        "cut": false,
+        "file": "screenshot-1440.png",
+        "height": 900,
+        "sha256": "fad2bc24e8cbee29939bc4b2ce88028f425184da996dac2d1a3d49b4058f3749",
+        "width": 1440
+      },
+      {
+        "css_width": 768,
+        "cut": false,
+        "file": "screenshot-768.png",
+        "height": 900,
+        "sha256": "f4ac9a713fe208d795fe16a40a6b4240175eae05202304803224cab37c1ff32b",
+        "width": 768
+      },
+      {
+        "css_width": 390,
+        "cut": false,
+        "file": "screenshot-390.png",
+        "height": 900,
+        "sha256": "ebe55e83b8310dfe44553db5c5d196a1956ead6681f2f81c8dbea4823dce4bec",
+        "width": 390
+      }
+    ],
+    "title": "StudioTV - 专业视频创作工具",
+    "url": "http://127.0.0.1:58429/"
+  },
+  "summary": "Captured http://127.0.0.1:58429/: 3 screenshot(s), 201 outline items, 0 headings, 1 images, 1 links, 0 forms → /Users/boss/Desktop/my/libTV/checks/round-3.",
+  "confidence": "observed",
+  "authority": "our-run",
+  "environment": {
+    "clean_room": false,
+    "engine": "cdp",
+    "engine_version": "1.3",
+    "host": "macos-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "one_state",
+      "message": "One state of the page: menus, dialogs and content behind interactions are not opened."
+    },
+    {
+      "code": "cross_origin_css",
+      "message": "CSS custom properties and breakpoints from cross-origin stylesheets can't be read."
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "examined": 3,
+    "total": 3
+  },
+  "locations": [
+    {
+      "kind": "url",
+      "value": "http://127.0.0.1:58429/"
+    },
+    {
+      "kind": "path",
+      "value": "/Users/boss/Desktop/my/libTV/checks/round-3"
+    }
+  ],
+  "links": []
+}

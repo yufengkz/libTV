@@ -1,0 +1,1210 @@
+{
+  "id": "ev_e640168108bfced5a1e222edc09be0c35352890b52197075986ec61562d46835",
+  "subject": {
+    "kind": "website",
+    "name": "https://www.liblib.tv/"
+  },
+  "operation": "web_page_watch",
+  "params": {
+    "endpoint": "http://127.0.0.1:64632",
+    "sensitive_value_declarations": 0
+  },
+  "result": {
+    "accessibility": null,
+    "console": {
+      "count": 1,
+      "entries": [
+        {
+          "level": "error",
+          "source": "network"
+        }
+      ],
+      "has_text": false
+    },
+    "dom": {
+      "attribute_names": [
+        "alt",
+        "aria-atomic",
+        "aria-current",
+        "aria-describedby",
+        "aria-disabled",
+        "aria-expanded",
+        "aria-haspopup",
+        "aria-hidden",
+        "aria-label",
+        "aria-live",
+        "aria-modal",
+        "aria-relevant",
+        "aria-selected",
+        "as",
+        "async",
+        "charset",
+        "class",
+        "clip-path",
+        "clip-rule",
+        "color-interpolation-filters",
+        "content",
+        "crossorigin",
+        "d",
+        "data-base-ui-portal",
+        "data-canvas-entry-key",
+        "data-centered",
+        "data-css-hash",
+        "data-detail-route-background",
+        "data-fixed",
+        "data-hover",
+        "data-libtv-user-actions",
+        "data-mantine-color-scheme",
+        "data-mantine-shared-portal-node",
+        "data-mantine-styles",
+        "data-masonry-cover",
+        "data-modal-content",
+        "data-nscript",
+        "data-page-overlay-scrollbar",
+        "data-pool-key",
+        "data-portal",
+        "data-precedence",
+        "data-rc-order",
+        "data-rc-priority",
+        "data-scroll-fade",
+        "data-scroll-locked",
+        "data-scrollbars",
+        "data-size",
+        "data-slot",
+        "data-sso-bridge",
+        "data-switch",
+        "data-token-hash",
+        "decoding",
+        "defer",
+        "disablepictureinpicture",
+        "disableremoteplayback",
+        "draggable",
+        "dy",
+        "fetchpriority",
+        "fill",
+        "fill-opacity",
+        "fill-rule",
+        "filter",
+        "filterunits",
+        "flood-opacity",
+        "gradientunits",
+        "height",
+        "hidden",
+        "href",
+        "http-equiv",
+        "id",
+        "in",
+        "in2",
+        "k2",
+        "k3",
+        "lang",
+        "loading",
+        "loop",
+        "name",
+        "nomodule",
+        "offset",
+        "operator",
+        "overflow",
+        "placeholder",
+        "playsinline",
+        "preload",
+        "preserveaspectratio",
+        "rel",
+        "result",
+        "role",
+        "sizes",
+        "src",
+        "stddeviation",
+        "stop-color",
+        "stop-opacity",
+        "stroke",
+        "stroke-linecap",
+        "stroke-linejoin",
+        "stroke-width",
+        "style",
+        "tabindex",
+        "title",
+        "transform",
+        "type",
+        "value",
+        "values",
+        "viewbox",
+        "width",
+        "x",
+        "x1",
+        "x2",
+        "xmlns",
+        "xmlns:xlink",
+        "y",
+        "y1",
+        "y2"
+      ],
+      "elements_by_name": {
+        "aside": 1,
+        "body": 1,
+        "button": 155,
+        "defs": 1,
+        "div": 570,
+        "feblend": 2,
+        "fecolormatrix": 2,
+        "fecomposite": 1,
+        "feflood": 1,
+        "fegaussianblur": 1,
+        "feoffset": 1,
+        "filter": 1,
+        "g": 3,
+        "head": 1,
+        "header": 1,
+        "html": 1,
+        "iframe": 3,
+        "img": 62,
+        "input": 1,
+        "lineargradient": 2,
+        "link": 59,
+        "main": 1,
+        "meta": 17,
+        "nav": 3,
+        "next-route-announcer": 1,
+        "noscript": 1,
+        "p": 24,
+        "path": 166,
+        "script": 126,
+        "section": 3,
+        "span": 266,
+        "stop": 5,
+        "style": 22,
+        "svg": 129,
+        "title": 1,
+        "video": 24
+      },
+      "text_nodes": 190,
+      "total_nodes": 1857,
+      "truncated": false
+    },
+    "dropped_events": 0,
+    "frame_origins": [
+      "https://www.liblib.tv"
+    ],
+    "network": {
+      "request_count": 2,
+      "requests": [
+        {
+          "initiator": "script",
+          "method": "POST",
+          "mime_type": "application/json",
+          "response_headers": {
+            "credentials_present": [],
+            "kept": {
+              "access-control-allow-credentials": {
+                "value_length": 4
+              },
+              "access-control-allow-headers": {
+                "value_length": 1
+              },
+              "access-control-allow-methods": {
+                "value_length": 1
+              },
+              "access-control-allow-origin": {
+                "value_length": 21
+              },
+              "access-control-expose-headers": {
+                "value_length": 1
+              },
+              "content-encoding": "gzip",
+              "content-type": "application/json",
+              "date": {
+                "value_length": 29
+              },
+              "msegw-request-id": {
+                "value_length": 36
+              },
+              "req-arrive-time": {
+                "value_length": 13
+              },
+              "req-cost-time": {
+                "value_length": 1
+              },
+              "resp-start-time": {
+                "value_length": 13
+              },
+              "server": {
+                "value_length": 11
+              },
+              "vary": {
+                "value_length": 84
+              },
+              "x-envoy-upstream-service-time": {
+                "value_length": 1
+              }
+            }
+          },
+          "status": 200,
+          "type": "XHR",
+          "url": "https://api2.liblib.art/api/www/log/acceptor/f"
+        },
+        {
+          "initiator": "script",
+          "method": "POST",
+          "mime_type": "",
+          "response_headers": {
+            "credentials_present": [],
+            "kept": {
+              "access-control-allow-origin": {
+                "value_length": 1
+              },
+              "connection": {
+                "value_length": 10
+              },
+              "content-length": "0",
+              "date": {
+                "value_length": 29
+              },
+              "server": {
+                "value_length": 9
+              },
+              "timing-allow-origin": {
+                "value_length": 1
+              },
+              "vary": {
+                "value_length": 69
+              },
+              "x-log-requestid": {
+                "value_length": 32
+              }
+            }
+          },
+          "status": 200,
+          "type": "Fetch",
+          "url": "https://proj-xtrace-a6d5b57e5b99e36cd9499d77c8b168-cn-hangzhou.cn-hangzhou.log.aliyuncs.com/rum/web/v2?workspace=default-cms-1652080443454191-cn-hangzhou&service_id=g9m3a0kv73@4beb0f9ec0291ac973109"
+        }
+      ]
+    },
+    "origin": "https://www.liblib.tv/",
+    "resources": [
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/785ad06f390049d4837e32aece721659/a937777e8f04d1288034c276c4e699cc482dfdc7.png?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/e8a6028962b2445b9667f9c00f039daa/9c6898eafd3e0817d8daa48bfbd5b1c9b6bffb5e.png?x-oss-process=image/resize,w_400,m_lfit/format,webp/ignore-error,1"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/2e3b742499ce492db655525cbc7993dc/90f2591c8961cae9f7aeb13930f6c079265cc9e0.png?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/0b3c191849b34d31acd2a2f5fb63f821/37c5c748d16cf02e8c3982a2b4c0fecb8c84f04d77d0ba32ddfcf1d4dd25a7ed.png?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/png",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/b01d694340f94be8a2018bf9bd34a088/a772c7d46c4de0a9547ee5cc0ef1930293efa698.png"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/83b501cded594b27ac559a6ebc6be5ed/e7c5d23c0fb6acdfb4f68926ee1105fe1df4248f.png?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/83b501cded594b27ac559a6ebc6be5ed/b7260ae3961207a36bc76155a4fdb92d6e796785.png?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/png",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/719cadb647b04dc7af08d60b4d7da1d9/346e67e81d9c8d3d47b314c0ceac149b3ecc0284.png"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/a6c82cbe68b54afba1cd353f641ca55c/c81ee279944355ea9fc5391836dac90d4909467a.png?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/de0671ef0b894bdaa78506d5c1a46c65/744dace41e47ddf56049e2f7c47b95f8fc5735e2.png?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/973f95eea51849a0b4c7b48fb09c4b07/efcd538ef8a63aade4bd350318584030e194ab1e.png?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/a6c82cbe68b54afba1cd353f641ca55c/5f4682ec1f7674b94989c61d3e1a811cf1b0c60a.png?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/png",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/7769a090dda6411dbed73c8da22ea01e/221666745440cdf3d86752ba6510acad4cdc12d7.png"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/d28c5951d0c242eb88d22a63ea3ec66a/7dd8f91f648c447e9d605644fd7cb27c0901a514.png?x-oss-process=image%2Fresize%2Cw_400%2Cm_lfit%2Fformat%2Cwebp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/05180e48667e4709bff5bfffc7370618/f9c95cfe96eee0fbaed22e288b5019fc52398d385b7bb5073d87dcc4d9245774.png?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/d28c5951d0c242eb88d22a63ea3ec66a/74c0b766fe8a3801cda9acbbfb60fcb920c7e5e3.webp?x-oss-process=image%2Fresize%2Cw_400%2Cm_lfit"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/c124bbc3b9ff4c60b4311c1b77d90a0f/0cab8bf104082e001829892e053c7f42174be11b.png?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/55eb64475cbd4bff8bdda4d44e966e91/65e8998982f579adfa1f2439d338d05769d50fa667c1ac4e5fa8bb5e4436c830.png?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/web/avatar/avatar1.png?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/banner/1793355443965.png?x-oss-process=image/resize,w_400,m_lfit/format,webp/ignore-error,1"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/a015ad0682e441c5a70fd7cac0fc563a/e5a649c226fd8287038062d261ec8f61d146a9fa1b49e3eef3d5f423fa2749da.png?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/fa89e20e562f420fac388fabe88a177a/4c527993ccf0493e1e1989a42127d9afa936007c.jpg?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/8244a30ac2e94d9289e7216922b50a09/59772806294b9a63f77d8a9e34a949ad677030e1.webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/banner/1794224482113.png?x-oss-process=image/resize,w_400,m_lfit/format,webp/ignore-error,1"
+      },
+      {
+        "mime_type": "image/png",
+        "type": "Image",
+        "url": "https://libtvgw.qiyukf.net/030a2dfc3e9f30c56d93b47b12ea2293.png?imageView&thumbnail=300x300"
+      },
+      {
+        "mime_type": "image/png",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/8244a30ac2e94d9289e7216922b50a09/be0431646083a70b47e9b513d8ca8f7b435f9c27.png"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/a01310d35e6f4eca9b6f1906dbd4fbc2/da623a4a40c00db96c1e9f9c2f5786eabc3ac605.png?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/785ad06f390049d4837e32aece721659/cef0dbad98eb4a28e355c601a276433f0bdf90008b0b6bcebdd10fedc8bcd379.png?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/web/8244a30ac2e94d9289e7216922b50a09/c2ef199f-c9b7-4f24-9d0f-cfb6169deb3d.jpg?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/c124bbc3b9ff4c60b4311c1b77d90a0f/5f3158331c60f14b5828e3e3d8df99229d9c492346dd8f7457f00f1a6c37de89.jpg?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "font/woff2",
+        "type": "Font",
+        "url": "https://www.liblib.tv/assets/fonts/Inter-latin-variable.woff2"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/a7c59925c301ddc58f1e3157a6c7b866/465b59cd27e12b4c905e7a1854b2f36b8d3dd1392a938f7160d8ec5336076dd8.jpg?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/0b3c191849b34d31acd2a2f5fb63f821/91512d1890bc3e2220e90867ab2d92507a1491b7.png?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/png",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/70a305c50c704a778db114468830617b/43df57d720f983795db62c96952a44a86d1bc27a.png"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/fd5f7269f3ce43bd8333dbc6df51c789/28d21f3d2635e86bbc1118785cdb0fe067c65eb8.png?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/9f7f3701b6144396b5d27437a8ef8cb4/5169181fa22436a8cca8d091eaada49501652df483f24dbae5f0e77778c02ca1.png?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/31fd86e94fdc400a8490edad6cbef191/70ac399815c8850472f632a926b7bc944a9155d4b51c450b8fc96bb091f45037.png?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/55eb64475cbd4bff8bdda4d44e966e91/534e52f53fdccbb2a97be1c6c18246ec78c20e83.png?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/738d6525b99b456ba170c3478516dae2/5fb45b1798af5a89d203776bf01f4f9fd455e0ba.png?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/png",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/banner/icon_clapper_1795936450.png"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/fd5f7269f3ce43bd8333dbc6df51c789/48374a3b3d0ba8d88c0d144ace2ede38d5e4f0ac.png?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/0c8bad1646dd40ad8d55d1ff6e289ccd/f53f11ee659e6eb0c67f46192555e6c68a8eb84a01959e3ca17a357fd32a3b6d.jpeg?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/sd-gen-save-img/genius_playground/image/ff4714f009b9402d8e6dde2b39847eb6/1043583582_386de6345d12407296bc20cb3bd3465a.png?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/banner/1794921186613.png?x-oss-process=image/resize,w_400,m_lfit/format,webp/ignore-error,1"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/d28c5951d0c242eb88d22a63ea3ec66a/79eb92214ecbaeb199200492ea0128576a389672.png?x-oss-process=image%2Fresize%2Cw_400%2Cm_lfit%2Fformat%2Cwebp"
+      },
+      {
+        "mime_type": "image/png",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/8244a30ac2e94d9289e7216922b50a09/3455ba7f1e0fcc544d083aaaf891a1a712804073.png"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/4b8fec7c93a8497296d233ec589568d8/da7249e3e32ade904b683b51262c4e5640eb89daa3e914c1f36f6efe2a7b0f12.png?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/8244a30ac2e94d9289e7216922b50a09/b305a648ffb99486574b7c11cf44cb89b092a8c7.webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/a015ad0682e441c5a70fd7cac0fc563a/3e0e0c380aedcd54e28e1cecd20fb3a0b78a2a79.jpg?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/b1d271532014466fa0b08546ded688bc/7b143d3ce1c348e888c5724f097a8f5e3dc0d59d.png?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/ae93620a110f4bebbf8932e6a045ec4d/3f4d61816c22cf8edbe04da4309073dd995e36fb.jpg?x-oss-process=image%2Fresize%2Cw_400%2Cm_lfit%2Fformat%2Cwebp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/44588d6d2e0d41a0af437ddf5776f5e0/c4fe8e39b258c6238ec3a4877b3f574b85b96a92.jpeg?x-oss-process=image%2Fresize%2Cw_400%2Cm_lfit%2Fformat%2Cwebp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/fa89e20e562f420fac388fabe88a177a/2aec1cb28dbfc141fa38f364dcafd448faeb79c1d14a083a0c4d9052de5802b6.jpg?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/1b7214f7225b4864bb4a9e6ab2e9d1da/738160e97c87ddb43c37f1a11b919b0a94e53696.png?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/3aeabbf6448b47c6ac3a06c8b37464c3/b3dd9f75c2f9ec0d5721c25613cbb65f8af5bd1d.png?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/0c8bad1646dd40ad8d55d1ff6e289ccd/e0a0bdfd7c3092d54729f52d82a0bfa6e25dfe57.jpg?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/4b8fec7c93a8497296d233ec589568d8/f3e8254057808be8abea6a1b3baed8e8e7fef3c4.png?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/9f7f3701b6144396b5d27437a8ef8cb4/d6ebb450933736cb4ccd86b1cf4cbac75fa15aff.jpeg?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/banner/1795420294540.png?x-oss-process=image/resize,w_400,m_lfit/format,webp/ignore-error,1"
+      },
+      {
+        "mime_type": "image/png",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/8244a30ac2e94d9289e7216922b50a09/0bb7ae69cac953b8b96a0c5a345c57587008bf7d.png"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/738d6525b99b456ba170c3478516dae2/53a5c7c4c8a17fd5e87490e330b46af364f6a28e499a14a6d043445cd5bb01d9.jpg?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/de0671ef0b894bdaa78506d5c1a46c65/ac1ac626afa6feafcb2a443bebff8665fde193465dbc63485b21eebecd916990.png?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/svg+xml",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/d28c5951d0c242eb88d22a63ea3ec66a/b26a3f22030e5a1f971c0e2262d006048b320cb8.svg"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/a7c59925c301ddc58f1e3157a6c7b866/a654bdec0be781dcca01bce3b3944c6e9c7b0a44.jpg?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/ff4714f009b9402d8e6dde2b39847eb6/664372f449187086864d8f1241841cbaf010376648671f8856e1caab4105e507.jpg?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/05180e48667e4709bff5bfffc7370618/f3305e89a67e70750a49cfef2ad3732ad9b4a69e.png?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/1b7214f7225b4864bb4a9e6ab2e9d1da/356ce2217acd632f987b4ecbaa193e7e74dd39807cda55b22e7d92f4c8b5674d.png?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/3aeabbf6448b47c6ac3a06c8b37464c3/b1ce62d54894acb6446839145ec50001715ced71b80f93ada6e0a46dd8d42f37.jpg?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/a01310d35e6f4eca9b6f1906dbd4fbc2/d007c9c3f78fe66cfdd5d9c6445d2c1bdabf2993b80029702da0214f0e7daceb.jpg?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://liblibai-online.liblib.cloud/img/4516157ad4cf4175bef2cb448d41b9f3/df345921bdcbd6912a6992a2702f9916280444d89f01bc8674e855cdeb27d371.jpg?x-oss-process=image/resize,w_60,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/b1d271532014466fa0b08546ded688bc/56b547d7abf47c381a1df53b6c21c9716a6708ab.png?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      },
+      {
+        "mime_type": "image/webp",
+        "type": "Image",
+        "url": "https://libtv-res.liblib.art/upload-images/31fd86e94fdc400a8490edad6cbef191/8a54ce44c2241b56de85633db0afc0f42a391f54.jpg?x-oss-process=image/resize,w_900,m_lfit/format,webp"
+      }
+    ],
+    "scripts": [
+      {
+        "length": 691,
+        "source_map_url": null,
+        "url": "https://www.liblib.tv/"
+      },
+      {
+        "length": 15320,
+        "source_map_url": "2fn0lc0-42mxl.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2fn0lc0-42mxl.js"
+      },
+      {
+        "length": 12068,
+        "source_map_url": "turbopack-2akbdjj2xofv9.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/turbopack-2akbdjj2xofv9.js"
+      },
+      {
+        "length": 14772,
+        "source_map_url": "3xzbpc3hxipjz.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/3xzbpc3hxipjz.js"
+      },
+      {
+        "length": 30905,
+        "source_map_url": "4310cf03q1m8l.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/4310cf03q1m8l.js"
+      },
+      {
+        "length": 24908,
+        "source_map_url": "3fq_r7n9mgygf.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/3fq_r7n9mgygf.js"
+      },
+      {
+        "length": 26111,
+        "source_map_url": "078-8e5-ar6fu.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/078-8e5-ar6fu.js"
+      },
+      {
+        "length": 160426,
+        "source_map_url": "0mf22z7872ful.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/0mf22z7872ful.js"
+      },
+      {
+        "length": 32988,
+        "source_map_url": "1wdud17f-loxm.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1wdud17f-loxm.js"
+      },
+      {
+        "length": 28048,
+        "source_map_url": "397r5lmafsa82.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/397r5lmafsa82.js"
+      },
+      {
+        "length": 32691,
+        "source_map_url": "1-ehnepxhgp2l.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1-ehnepxhgp2l.js"
+      },
+      {
+        "length": 31263,
+        "source_map_url": "3h-hfmaesggox.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/3h-hfmaesggox.js"
+      },
+      {
+        "length": 28041,
+        "source_map_url": "2lfc_2cv8y92b.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2lfc_2cv8y92b.js"
+      },
+      {
+        "length": 30498,
+        "source_map_url": "2fndf0koplldz.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2fndf0koplldz.js"
+      },
+      {
+        "length": 33433,
+        "source_map_url": "0mmyjzvsj-9ev.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/0mmyjzvsj-9ev.js"
+      },
+      {
+        "length": 43966,
+        "source_map_url": "1997io-kyfvuf.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1997io-kyfvuf.js"
+      },
+      {
+        "length": 34417,
+        "source_map_url": "3g0kc8c1htfql.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/3g0kc8c1htfql.js"
+      },
+      {
+        "length": 30652,
+        "source_map_url": "2krw_j-0lhfpq.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2krw_j-0lhfpq.js"
+      },
+      {
+        "length": 46601,
+        "source_map_url": "05jqdyd1nfao-.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/05jqdyd1nfao-.js"
+      },
+      {
+        "length": 28980,
+        "source_map_url": "1imne0op57i24.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1imne0op57i24.js"
+      },
+      {
+        "length": 52102,
+        "source_map_url": "2gl49m86q8nnr.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2gl49m86q8nnr.js"
+      },
+      {
+        "length": 116680,
+        "source_map_url": "2x_ey5jlq6ogh.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2x_ey5jlq6ogh.js"
+      },
+      {
+        "length": 36423,
+        "source_map_url": "446t0mt0hntxm.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/446t0mt0hntxm.js"
+      },
+      {
+        "length": 3271,
+        "source_map_url": "2zjr4ao941xnd.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2zjr4ao941xnd.js"
+      },
+      {
+        "length": 83872,
+        "source_map_url": "3_9qbj6_ypbp7.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/3_9qbj6_ypbp7.js"
+      },
+      {
+        "length": 20019,
+        "source_map_url": "0us6tkvbosw0z.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/0us6tkvbosw0z.js"
+      },
+      {
+        "length": 26438,
+        "source_map_url": "0tcxwq7komifn.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/0tcxwq7komifn.js"
+      },
+      {
+        "length": 28023,
+        "source_map_url": "09v6c5hbvpq_y.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/09v6c5hbvpq_y.js"
+      },
+      {
+        "length": 26090,
+        "source_map_url": "0s4wbz52tl8eo.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/0s4wbz52tl8eo.js"
+      },
+      {
+        "length": 239519,
+        "source_map_url": "33-0eabfdnj9o.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/33-0eabfdnj9o.js"
+      },
+      {
+        "length": 366748,
+        "source_map_url": "2n2ebze-xsvc6.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2n2ebze-xsvc6.js"
+      },
+      {
+        "length": 162820,
+        "source_map_url": "0748xil6n1zxp.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/0748xil6n1zxp.js"
+      },
+      {
+        "length": 44343,
+        "source_map_url": "1a0o4m1cf9yao.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1a0o4m1cf9yao.js"
+      },
+      {
+        "length": 123915,
+        "source_map_url": "1ijk7j2x76xd1.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1ijk7j2x76xd1.js"
+      },
+      {
+        "length": 65206,
+        "source_map_url": "2c6yfz37tmr7x.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2c6yfz37tmr7x.js"
+      },
+      {
+        "length": 57863,
+        "source_map_url": "1zae06ifa2dv1.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1zae06ifa2dv1.js"
+      },
+      {
+        "length": 103435,
+        "source_map_url": "1x0feq_hcu2hs.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1x0feq_hcu2hs.js"
+      },
+      {
+        "length": 73683,
+        "source_map_url": "0p85ms24gff2q.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/0p85ms24gff2q.js"
+      },
+      {
+        "length": 217690,
+        "source_map_url": "1r-p2-j-qgj3z.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1r-p2-j-qgj3z.js"
+      },
+      {
+        "length": 50566,
+        "source_map_url": "20ab_8tpiiz4-.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/20ab_8tpiiz4-.js"
+      },
+      {
+        "length": 101206,
+        "source_map_url": "2z2er81ewuvds.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2z2er81ewuvds.js"
+      },
+      {
+        "length": 3055,
+        "source_map_url": "44aj2czf4d9-v.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/44aj2czf4d9-v.js"
+      },
+      {
+        "length": 748239,
+        "source_map_url": "3z9k1q8v_6-23.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/3z9k1q8v_6-23.js"
+      },
+      {
+        "length": 25042,
+        "source_map_url": "12vpta1-9p92u.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/12vpta1-9p92u.js"
+      },
+      {
+        "length": 75005,
+        "source_map_url": "0ui90l8_7o0je.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/0ui90l8_7o0je.js"
+      },
+      {
+        "length": 64000,
+        "source_map_url": "03reu7auf-ncg.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/03reu7auf-ncg.js"
+      },
+      {
+        "length": 49115,
+        "source_map_url": "0jcxtvg7-xyeb.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/0jcxtvg7-xyeb.js"
+      },
+      {
+        "length": 68658,
+        "source_map_url": "2riu4f_9eqd0o.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2riu4f_9eqd0o.js"
+      },
+      {
+        "length": 54287,
+        "source_map_url": "2rlmv8ti1amus.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2rlmv8ti1amus.js"
+      },
+      {
+        "length": 26942,
+        "source_map_url": "2_zux5efv7r9e.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2_zux5efv7r9e.js"
+      },
+      {
+        "length": 7097,
+        "source_map_url": "1k-pby4i7wo3r.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1k-pby4i7wo3r.js"
+      },
+      {
+        "length": 53205,
+        "source_map_url": "2qdfs_xk9bt8s.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2qdfs_xk9bt8s.js"
+      },
+      {
+        "length": 458448,
+        "source_map_url": "1rrwmkzp9yfs8.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1rrwmkzp9yfs8.js"
+      },
+      {
+        "length": 28773,
+        "source_map_url": "1npk89cbnqgaw.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1npk89cbnqgaw.js"
+      },
+      {
+        "length": 28558,
+        "source_map_url": "0rplllmpw8sip.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/0rplllmpw8sip.js"
+      },
+      {
+        "length": 44240,
+        "source_map_url": "3oh82bxipm8k0.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/3oh82bxipm8k0.js"
+      },
+      {
+        "length": 32426,
+        "source_map_url": "0i2im2dkrrl2_.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/0i2im2dkrrl2_.js"
+      },
+      {
+        "length": 45496,
+        "source_map_url": "0_268_rmsyacb.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/0_268_rmsyacb.js"
+      },
+      {
+        "length": 64748,
+        "source_map_url": "3x78d0i6np1b7.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/3x78d0i6np1b7.js"
+      },
+      {
+        "length": 31214,
+        "source_map_url": "2kh_c9el72rm_.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2kh_c9el72rm_.js"
+      },
+      {
+        "length": 46317,
+        "source_map_url": "33geo5kma_yya.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/33geo5kma_yya.js"
+      },
+      {
+        "length": 49461,
+        "source_map_url": "3iuo6_a-f3xe6.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/3iuo6_a-f3xe6.js"
+      },
+      {
+        "length": 32236,
+        "source_map_url": "1hby_fjeaws5k.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1hby_fjeaws5k.js"
+      },
+      {
+        "length": 26171,
+        "source_map_url": "26an3fg_xd6db.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/26an3fg_xd6db.js"
+      },
+      {
+        "length": 21757,
+        "source_map_url": "3i98bvl0-7nza.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/3i98bvl0-7nza.js"
+      },
+      {
+        "length": 53414,
+        "source_map_url": "1fkibskv3v7q9.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1fkibskv3v7q9.js"
+      },
+      {
+        "length": 99870,
+        "source_map_url": "0nvxuu8_x9j4a.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/0nvxuu8_x9j4a.js"
+      },
+      {
+        "length": 508331,
+        "source_map_url": "2jzn9xutyp1_p.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2jzn9xutyp1_p.js"
+      },
+      {
+        "length": 77891,
+        "source_map_url": "3kki2yf0-vuax.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/3kki2yf0-vuax.js"
+      },
+      {
+        "length": 25122,
+        "source_map_url": "0ny9illufe7is.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/0ny9illufe7is.js"
+      },
+      {
+        "length": 26531,
+        "source_map_url": "0zv155fbnjflb.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/0zv155fbnjflb.js"
+      },
+      {
+        "length": 31220,
+        "source_map_url": "41gclpd97aof8.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/41gclpd97aof8.js"
+      },
+      {
+        "length": 52039,
+        "source_map_url": "21ycs5hgfj9-9.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/21ycs5hgfj9-9.js"
+      },
+      {
+        "length": 190752,
+        "source_map_url": "3-ihlo0_rc9f5.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/3-ihlo0_rc9f5.js"
+      },
+      {
+        "length": 284334,
+        "source_map_url": "02arkojbofo9y.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/02arkojbofo9y.js"
+      },
+      {
+        "length": 162549,
+        "source_map_url": "270h0axf0-fk-.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/270h0axf0-fk-.js"
+      },
+      {
+        "length": 35691,
+        "source_map_url": "42yoc01bgjfud.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/42yoc01bgjfud.js"
+      },
+      {
+        "length": 116859,
+        "source_map_url": "1svdd8dqpgos4.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1svdd8dqpgos4.js"
+      },
+      {
+        "length": 90479,
+        "source_map_url": "0-htfxers3suy.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/0-htfxers3suy.js"
+      },
+      {
+        "length": 51282,
+        "source_map_url": "3t-6tpypt4pg9.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/3t-6tpypt4pg9.js"
+      },
+      {
+        "length": 34499,
+        "source_map_url": "430v54hn0yxrv.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/430v54hn0yxrv.js"
+      },
+      {
+        "length": 41800,
+        "source_map_url": "1pb1b7fibp_t5.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1pb1b7fibp_t5.js"
+      },
+      {
+        "length": 75363,
+        "source_map_url": "1woupit09ly2z.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1woupit09ly2z.js"
+      },
+      {
+        "length": 36350,
+        "source_map_url": "2lip94emzy23y.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2lip94emzy23y.js"
+      },
+      {
+        "length": 44373,
+        "source_map_url": "1t06caroo7xmh.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1t06caroo7xmh.js"
+      },
+      {
+        "length": 207175,
+        "source_map_url": "1pvv5txjae-ck.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1pvv5txjae-ck.js"
+      },
+      {
+        "length": 404759,
+        "source_map_url": "2im3anf3rgw19.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2im3anf3rgw19.js"
+      },
+      {
+        "length": 959846,
+        "source_map_url": "1o4mpp-eo-a7b.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1o4mpp-eo-a7b.js"
+      },
+      {
+        "length": 343940,
+        "source_map_url": null,
+        "url": "https://sdk.rum.aliyuncs.com/v2/browser-sdk.js"
+      },
+      {
+        "length": 351797,
+        "source_map_url": null,
+        "url": "https://www.googletagmanager.com/gtm.js?id=GTM-WJDS6WDB"
+      },
+      {
+        "length": 982,
+        "source_map_url": "3yk3cl3wi6zeh.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/3yk3cl3wi6zeh.js"
+      },
+      {
+        "length": 25630,
+        "source_map_url": "44cevm1qriauu.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/44cevm1qriauu.js"
+      },
+      {
+        "length": 33516,
+        "source_map_url": "0en7wvibzejvv.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/0en7wvibzejvv.js"
+      },
+      {
+        "length": 28801,
+        "source_map_url": "25cq721lg9o3u.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/25cq721lg9o3u.js"
+      },
+      {
+        "length": 35807,
+        "source_map_url": "0892l49inc0sh.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/0892l49inc0sh.js"
+      },
+      {
+        "length": 34817,
+        "source_map_url": "17c_xi1i6f12e.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/17c_xi1i6f12e.js"
+      },
+      {
+        "length": 37523,
+        "source_map_url": "3pu20d88bfe28.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/3pu20d88bfe28.js"
+      },
+      {
+        "length": 937,
+        "source_map_url": "1yavln9ti22y_.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1yavln9ti22y_.js"
+      },
+      {
+        "length": 824658,
+        "source_map_url": "2bg-z-l68ahl0.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2bg-z-l68ahl0.js"
+      },
+      {
+        "length": 455,
+        "source_map_url": null,
+        "url": "https://static.howxm.com/sdk.js"
+      },
+      {
+        "length": 3543,
+        "source_map_url": "1kpt4x1dz9533.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/1kpt4x1dz9533.js"
+      },
+      {
+        "length": 2223,
+        "source_map_url": "2nexsjhih3u1w.js.map",
+        "url": "https://liblibai-web-static.liblib.cloud/liblibtv_online/static/_next/static/chunks/2nexsjhih3u1w.js"
+      },
+      {
+        "length": 135220,
+        "source_map_url": null,
+        "url": "https://static.howxm.com/sdk-body-3d72af0d.js"
+      },
+      {
+        "length": 153193,
+        "source_map_url": null,
+        "url": "https://qiyukf.com/script/abd432e2a823988b444d48b0f60886d1.js?hidden=1&sdkTemplateId=8146115"
+      },
+      {
+        "length": 49633,
+        "source_map_url": null,
+        "url": "https://fxgate.baidu.com/angelia/fcagl.js?production=_f7L2XwGXjyszb4d1e2oxPybgD"
+      }
+    ],
+    "scripts_truncated": false,
+    "secret_redactions": 0,
+    "storage_keys": null,
+    "watch_ms": 10000,
+    "websockets": {
+      "connections": [],
+      "frames": []
+    }
+  },
+  "summary": "Watched https://www.liblib.tv/ for 10000ms: 2 request outline(s), 1 console entr(y/ies).",
+  "confidence": "observed",
+  "authority": "earlier-record",
+  "environment": {
+    "clean_room": false,
+    "engine": "cdp",
+    "engine_version": "1.3",
+    "host": "macos-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "passive_snapshot",
+      "message": "A passive observation of one moment in a live page; it shows what happened during the window, not everything the page can do."
+    },
+    {
+      "code": "values_not_kept",
+      "message": "Cookies, authorization headers and storage values are never kept; JSON bodies are reduced to outlines and declared secrets are redacted."
+    }
+  ],
+  "coverage": {
+    "status": "partial"
+  },
+  "locations": [
+    {
+      "kind": "url",
+      "value": "https://www.liblib.tv/"
+    }
+  ],
+  "links": []
+}

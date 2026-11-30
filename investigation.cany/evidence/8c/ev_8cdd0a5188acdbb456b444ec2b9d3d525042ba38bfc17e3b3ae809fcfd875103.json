@@ -1,0 +1,126 @@
+{
+  "id": "ev_8cdd0a5188acdbb456b444ec2b9d3d525042ba38bfc17e3b3ae809fcfd875103",
+  "subject": {
+    "kind": "website",
+    "name": "http://127.0.0.1:53786/"
+  },
+  "operation": "web_page_states_capture",
+  "params": {
+    "max_states": 8,
+    "width": 1440
+  },
+  "result": {
+    "folder": "/Users/boss/Desktop/my/libTV/checks/round-1/states",
+    "found": 8,
+    "states": [
+      {
+        "changed": [
+          "expanded"
+        ],
+        "file": "state-1.png",
+        "index": 0,
+        "kind": "menu",
+        "label": "插件",
+        "sha256": "a4cf41b39f996a4b7eb86c2131ef9ca95061e04c313b49112e1c0e3df1180b29"
+      },
+      {
+        "changed": [
+          "tab selected"
+        ],
+        "file": "state-2.png",
+        "index": 1,
+        "kind": "tab",
+        "label": "全网爆款",
+        "sha256": "9437c6c3bd8c3dc71b0825a92ab078e5fc2177c2f5d1fd98c4a252e043a962b1"
+      },
+      {
+        "changed": [
+          "tab selected"
+        ],
+        "file": "state-3.png",
+        "index": 2,
+        "kind": "tab",
+        "label": "精选画布",
+        "sha256": "11f46eb1d7f55c7412de733341be633c183adc407e8444812f100a648f5a1424"
+      },
+      {
+        "changed": [
+          "tab selected"
+        ],
+        "file": "state-4.png",
+        "index": 3,
+        "kind": "tab",
+        "label": "短剧漫剧",
+        "sha256": "ab381c96811fc22ed702fa22521be385d543c4e5f3c6576aeaa2da8573fc6583"
+      },
+      {
+        "changed": [
+          "tab selected"
+        ],
+        "file": "state-5.png",
+        "index": 4,
+        "kind": "tab",
+        "label": "商业广告",
+        "sha256": "8ad369740aa4415d45a63c224aa9ac2bf594b5e06e04c569ce791fcaae058502"
+      },
+      {
+        "changed": [
+          "tab selected"
+        ],
+        "file": "state-6.png",
+        "index": 5,
+        "kind": "tab",
+        "label": "教学教程",
+        "sha256": "49ee602d990c1769f90354412a42a8cfa02d37a4ac60baf109568d487e157c12"
+      },
+      {
+        "changed": [
+          "tab selected"
+        ],
+        "file": "state-7.png",
+        "index": 6,
+        "kind": "tab",
+        "label": "无界剧场计划",
+        "sha256": "e1935fc2d94cc57cba4e3ced05f609dc575eb6cc752af59616c83bd4e0c76533"
+      },
+      {
+        "changed": [
+          "tab selected"
+        ],
+        "file": "state-8.png",
+        "index": 7,
+        "kind": "tab",
+        "label": "专业影视",
+        "sha256": "21b118acb303b4563a20df376a9cd4f4fa99cd97eb14e9f65ef2e629403d223f"
+      }
+    ],
+    "url": "http://127.0.0.1:53786/"
+  },
+  "summary": "Opened 8 of 8 control(s) on http://127.0.0.1:53786/; 8 pictured in /Users/boss/Desktop/my/libTV/checks/round-1/states.",
+  "confidence": "observed",
+  "authority": "our-run",
+  "environment": {
+    "clean_room": false,
+    "engine": "cdp",
+    "engine_version": "1.3",
+    "host": "macos-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "first_controls",
+      "message": "Only the first controls found are opened, one at a time; menus inside menus and hover-only menus are not."
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "examined": 8,
+    "total": 8
+  },
+  "locations": [
+    {
+      "kind": "url",
+      "value": "http://127.0.0.1:53786/"
+    }
+  ],
+  "links": []
+}
