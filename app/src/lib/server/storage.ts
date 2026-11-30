@@ -285,10 +285,41 @@ export function saveProjectServer(
     return { projects: [...list], conflict: true, projectUpdatedAt: existing.updatedAt || 0 };
   }
   const now = Date.now();
-  const updated = { ...project, updatedAt: now };
+  // 兜底保护：任何客户端提交都不允许「把已生成/已上传的媒体悄悄丢掉」。
+  // 只要服务端这一版有图/视频/音频，而提交里对应节点空了，就保留服务端的媒体字段。
+  const mergedNodes = existing ? preserveExistingMedia(project, existing) : project.nodes;
+  const updated = { ...project, nodes: mergedNodes, updatedAt: now };
   const next = [updated, ...list.filter((p) => p.id !== project.id)].slice(0, 50);
   writeJson(PROJECTS_FILE, next);
   return { projects: next, conflict: false, projectUpdatedAt: now };
+}
+
+/** 把服务端已有的生成结果补回提交里「被清空」的节点（用户主动清空时设 data.mediaCleared=true 可跳过） */
+function preserveExistingMedia(incoming: CanvasProject, existing: CanvasProject) {
+  const prevById = new Map(existing.nodes.map((n) => [n.id, n]));
+  return incoming.nodes.map((n) => {
+    const prev = prevById.get(n.id);
+    const data = n.data as (typeof n.data & { mediaCleared?: boolean }) | undefined;
+    if (!prev || data?.mediaCleared === true) return n;
+    const keep: Record<string, unknown> = {};
+    const prevImages = Array.isArray(prev.data?.generatedImages) ? prev.data.generatedImages : [];
+    const incImages = Array.isArray(n.data?.generatedImages) ? n.data.generatedImages : [];
+    if (prevImages.length > 0 && incImages.length < prevImages.length) {
+      keep.generatedImages = prevImages;
+      keep.activeImageIndex = prev.data?.activeImageIndex ?? 0;
+      if (Array.isArray(prev.data?.history) && prev.data.history.length > 0) {
+        keep.history = prev.data.history;
+      }
+    }
+    (["generatedVideoUrl", "generatedPoster", "generatedAudioUrl", "uploadedUrl"] as const).forEach(
+      (key) => {
+        const prevValue = prev.data?.[key];
+        if (prevValue && !n.data?.[key]) keep[key] = prevValue;
+      }
+    );
+    if (Object.keys(keep).length === 0) return n;
+    return { ...n, data: { ...n.data, ...keep } };
+  });
 }
 
 export function deleteProjectServer(projectId: string): CanvasProject[] {

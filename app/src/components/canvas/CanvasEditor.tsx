@@ -227,6 +227,36 @@ function mergeGeneratedResultsIntoServer(
   return { ...server, nodes: [...mergedNodes, ...extraNodes] };
 }
 
+/** 服务端兜底保住了媒体后，把它回灌到本地画布，避免界面继续显示「图没了」 */
+function adoptServerMedia(local: CanvasProject, server: CanvasProject): CanvasProject | null {
+  const serverById = new Map(server.nodes.map((n) => [n.id, n]));
+  let changed = false;
+  const nodes = local.nodes.map((ln) => {
+    const sn = serverById.get(ln.id);
+    if (!sn) return ln;
+    const localImgs = Array.isArray(ln.data?.generatedImages) ? ln.data.generatedImages : [];
+    const serverImgs = Array.isArray(sn.data?.generatedImages) ? sn.data.generatedImages : [];
+    const patch: Record<string, unknown> = {};
+    if (serverImgs.length > localImgs.length) {
+      patch.generatedImages = serverImgs;
+      patch.activeImageIndex = sn.data?.activeImageIndex ?? 0;
+      if (Array.isArray(sn.data?.history) && sn.data.history.length > (ln.data?.history?.length || 0)) {
+        patch.history = sn.data.history;
+      }
+    }
+    MEDIA_PATCH_KEYS.forEach((key) => {
+      if (key === "generatedImages" || key === "history" || key === "activeImageIndex") return;
+      const sv = (sn.data as Record<string, unknown>)[key];
+      const lv = (ln.data as Record<string, unknown>)[key];
+      if (sv && !lv) patch[key] = sv;
+    });
+    if (Object.keys(patch).length === 0) return ln;
+    changed = true;
+    return { ...ln, data: { ...ln.data, ...patch } } as CanvasNode;
+  });
+  return changed ? { ...local, nodes } : null;
+}
+
 function getPortPosition(node: CanvasNode, portId: string, dir: "in" | "out") {
   const list = dir === "in" ? node.inputs : node.outputs;
   const idx = Math.max(
@@ -691,6 +721,17 @@ export function CanvasEditor() {
       .saveProject(cleanForSave, keepalive, baseVersion > 0 ? baseVersion : undefined)
       .then((res) => {
         if (Array.isArray(res.projects)) setSavedProjects(res.projects);
+        // 服务端若因兜底保护补回了媒体（本地被清空的图/视频/音频），回灌到当前画布
+        const serverCopy = Array.isArray(res.projects)
+          ? res.projects.find((p) => p.id === cleanForSave.id)
+          : undefined;
+        if (serverCopy) {
+          const healed = adoptServerMedia(cleanForSave, serverCopy);
+          if (healed) {
+            setProject((prev) => (prev && prev.id === healed.id ? { ...prev, nodes: healed.nodes } : prev));
+            saveProject({ ...cleanForSave, nodes: healed.nodes });
+          }
+        }
         if (typeof res.projectUpdatedAt === "number") {
           serverVersionRef.current = { id: cleanForSave.id, at: res.projectUpdatedAt };
           const stamped = { ...cleanForSave, updatedAt: res.projectUpdatedAt };
@@ -1565,12 +1606,36 @@ export function CanvasEditor() {
                 : effectivePrompt;
             const count = node.kind === "image" ? node.data.batchCount || 1 : 1;
 
+            // 节点里可能残留演示假模型名（如「Seedream 5.5」），真实请求会回落到渠道首个模型；
+            // 这里提前算出真正会用的模型并写回节点，保证「渲染中」提示和下拉框都显示真实模型。
+            const imgModels = (() => {
+              const providers = appConfig?.providers || [];
+              const pid = node.data.providerId || appConfig?.defaults?.imageProviderId;
+              const p =
+                providers.find((x) => x.id === pid) ||
+                providers.find((x) => x.enabled && (x.imageModels?.length || 0) > 0);
+              return p?.imageModels || [];
+            })();
+            const rawModel = node.data.model || "";
+            const rawOk = rawModel && (imgModels.length === 0 || imgModels.includes(rawModel));
+            const preferred = appConfig?.defaults?.imageModel;
+            const preferredOk =
+              preferred && (imgModels.length === 0 || imgModels.includes(preferred));
+            const effectiveModel = rawOk
+              ? rawModel
+              : preferredOk
+              ? (preferred as string)
+              : imgModels[0] || rawModel;
+            if (effectiveModel && effectiveModel !== rawModel) {
+              updateNodeData(nodeId, { model: effectiveModel });
+            }
+
             const res = await apiClient.generateImage(
               {
                 prompt: compiledPrompt,
                 negativePrompt: node.data.negativePrompt,
                 providerId: node.data.providerId,
-                model: node.data.model,
+                model: effectiveModel,
                 aspectRatio: node.data.aspectRatio,
                 resolution: node.data.resolution,
                 count,
@@ -1607,6 +1672,7 @@ export function CanvasEditor() {
               history: nextHist,
               activeHistoryIndex: nextHist.length - 1,
               seed,
+              model: res.model || effectiveModel,
               cacheFingerprint: fingerprint,
               usedRealApi: true,
               lastError: undefined,

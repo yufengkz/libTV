@@ -1203,7 +1203,7 @@ export function CanvasNodeCard({
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/65 backdrop-blur-xs">
                   <RefreshCw className="size-5 animate-spin text-[#09caf5]" />
                   <span className="text-[11px] text-[#09caf5]">
-                    {node.data.model} 渲染中 {node.progress ?? 50}%...
+                    {node.data.model || "默认模型"} 渲染中 {node.progress ?? 50}%...
                   </span>
                 </div>
               )}

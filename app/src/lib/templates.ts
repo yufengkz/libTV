@@ -220,7 +220,8 @@ export function createNode(
       ],
     },
     image: {
-      model: "Seedream 5.5",
+      // 留空表示「跟随全局默认生图模型」，不要写死演示模型名，否则节点浮层会误报实际模型
+      model: "",
       imageMode: "文生图",
       aspectRatio: "16:9",
       resolution: "2K",
