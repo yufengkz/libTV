@@ -1,9 +1,9 @@
 {
-  "totalCalls": 52,
-  "imageCalls": 12,
+  "totalCalls": 55,
+  "imageCalls": 15,
   "videoCalls": 5,
   "chatCalls": 20,
   "audioCalls": 15,
   "cacheHits": 0,
-  "estimatedCredits": 348
+  "estimatedCredits": 360
 }
