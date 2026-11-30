@@ -1,0 +1,86 @@
+{
+  "states": [
+    {
+      "changed": [
+        "tab selected"
+      ],
+      "file": "state-1.png",
+      "index": 0,
+      "kind": "tab",
+      "label": "全网爆款",
+      "sha256": "c7a8bd0023eb0824a6211b7e74561dbfd58a81c174050cd030c40707f8dfc192"
+    },
+    {
+      "changed": [
+        "tab selected"
+      ],
+      "file": "state-2.png",
+      "index": 1,
+      "kind": "tab",
+      "label": "精选画布",
+      "sha256": "79f32598d758fb9f47661e86444a60537b4717453e92363e589bb9e6ded16779"
+    },
+    {
+      "changed": [
+        "tab selected"
+      ],
+      "file": "state-3.png",
+      "index": 2,
+      "kind": "tab",
+      "label": "短剧漫剧",
+      "sha256": "25e9fec65b5b8288e978e9da5ff946d4cb04ccd44777d4fafc430d1381412cb0"
+    },
+    {
+      "changed": [
+        "tab selected"
+      ],
+      "file": "state-4.png",
+      "index": 3,
+      "kind": "tab",
+      "label": "商业广告",
+      "sha256": "8a3ea2297b3af5ed9da0284ff828a4e2b73597dd13168d51c0552edfda0524c6"
+    },
+    {
+      "changed": [
+        "tab selected"
+      ],
+      "file": "state-5.png",
+      "index": 4,
+      "kind": "tab",
+      "label": "教学教程",
+      "sha256": "4d4298fc72f3ef53c04caab20a6462e495f9212bcbe45729de5a00f84a4cd31a"
+    },
+    {
+      "changed": [
+        "tab selected"
+      ],
+      "file": "state-6.png",
+      "index": 5,
+      "kind": "tab",
+      "label": "无界剧场计划",
+      "sha256": "6dcdd11e8072dda8613b3f5750f0e2542b706a0ae04d87439d8ff4c1e917ad53"
+    },
+    {
+      "changed": [
+        "tab selected"
+      ],
+      "file": "state-7.png",
+      "index": 6,
+      "kind": "tab",
+      "label": "专业影视",
+      "sha256": "b718fc4d1e096fd51dcfac59afda2e626a3da04fc3dbad80df1139ec12c0e4e3"
+    },
+    {
+      "changed": [
+        "tab selected"
+      ],
+      "file": "state-8.png",
+      "index": 7,
+      "kind": "tab",
+      "label": "动漫游戏",
+      "sha256": "adf0eddd3d9744d407173ab3573317304b8676e560ff3f936d991a4ca0a92582"
+    }
+  ],
+  "url": "http://127.0.0.1:53786/",
+  "width": 390
+}
