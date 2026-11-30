@@ -162,6 +162,7 @@ export const apiClient = {
       aspectRatio?: string;
       firstFrameUrl?: string;
       tailFrameUrl?: string;
+      referenceImages?: string[];
     },
     signal?: AbortSignal
   ) =>

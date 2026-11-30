@@ -1689,6 +1689,8 @@ export function CanvasEditor() {
                 aspectRatio: node.data.aspectRatio,
                 firstFrameUrl,
                 tailFrameUrl,
+                // 关键帧之外，把连进来的角色/道具/场景参考图一起送上去（否则 Muse 只收到首帧一张）
+                referenceImages: upstreamImages,
               },
               opts?.signal
             );

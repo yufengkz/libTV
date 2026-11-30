@@ -13,6 +13,7 @@ export async function POST(req: NextRequest) {
       resolution: body.resolution,
       firstFrameUrl: body.firstFrameUrl,
       tailFrameUrl: body.tailFrameUrl,
+      referenceImages: Array.isArray(body.referenceImages) ? body.referenceImages : [],
     });
     return NextResponse.json({ ok: true, ...result });
   } catch (err) {

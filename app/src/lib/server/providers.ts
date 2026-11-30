@@ -399,6 +399,7 @@ export async function createVideoTask(params: {
   aspectRatio?: string;
   firstFrameUrl?: string;
   tailFrameUrl?: string;
+  referenceImages?: string[];
 }): Promise<{
   taskId?: string;
   status: "queued" | "running" | "succeeded";
@@ -430,6 +431,24 @@ export async function createVideoTask(params: {
   const firstFrame = await toPayloadImage(params.firstFrameUrl);
   const tailFrame = await toPayloadImage(params.tailFrameUrl);
 
+  // 参考图顺序：首帧 → 尾帧 → 其它上游参考（角色/道具/场景卡），去重后整体上传。
+  // 本地 Muse2API 支持多附件 images[]（最多 10 个），而旧版单图字段与 images 互斥，不能同时发。
+  const orderedRefs: string[] = [];
+  const pushRef = (u?: string) => {
+    if (u && !orderedRefs.includes(u)) orderedRefs.push(u);
+  };
+  pushRef(params.firstFrameUrl);
+  pushRef(params.tailFrameUrl);
+  (params.referenceImages || []).forEach(pushRef);
+  const payloadRefs = (
+    await Promise.all(
+      orderedRefs.slice(0, 10).map((ref) => toPayloadImage(ref).catch(() => undefined))
+    )
+  ).filter((x): x is string => Boolean(x));
+  const museLike =
+    /^https?:\/\/(127\.0\.0\.1|localhost)/i.test(provider.baseUrl || "") ||
+    /^(muse|doubao)/i.test(model || "");
+
   const res = await fetch(url, {
     method: "POST",
     headers: {
@@ -447,8 +466,14 @@ export async function createVideoTask(params: {
         : {}),
       generate_audio: true,
       with_audio: true,
-      ...(firstFrame ? { image: firstFrame, first_frame_image: firstFrame } : {}),
-      ...(tailFrame ? { last_frame_image: tailFrame, tail_image: tailFrame } : {}),
+      ...(museLike
+        ? payloadRefs.length > 0
+          ? { images: payloadRefs }
+          : {}
+        : {
+            ...(firstFrame ? { image: firstFrame, first_frame_image: firstFrame } : {}),
+            ...(tailFrame ? { last_frame_image: tailFrame, tail_image: tailFrame } : {}),
+          }),
     }),
     signal: AbortSignal.timeout(120_000),
   });
