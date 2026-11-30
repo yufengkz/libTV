@@ -1,0 +1,44 @@
+{
+  "states": [
+    {
+      "changed": [
+        "expanded"
+      ],
+      "file": "state-1.png",
+      "index": 0,
+      "kind": "menu",
+      "label": "插件",
+      "sha256": "d4be83e8d512936d650e85d7fe1a2c4e4cb4bac65b5da8982345254f536d31d3"
+    },
+    {
+      "changed": [],
+      "file": "state-2.png",
+      "index": 1,
+      "kind": "dialog",
+      "label": "学院 名导亲授",
+      "sha256": "344c4df4c7d5c041e89a08a7f7aa0a7b734d7ee0450bf0838a29060062e934b5"
+    },
+    {
+      "changed": [
+        "tab selected"
+      ],
+      "file": "state-3.png",
+      "index": 2,
+      "kind": "tab",
+      "label": "全网爆款",
+      "sha256": "3630a4313b7cbc18c7c035f1aa9268549ab654b2284d1af25f887dc163f6c303"
+    },
+    {
+      "changed": [
+        "tab selected"
+      ],
+      "file": "state-4.png",
+      "index": 3,
+      "kind": "tab",
+      "label": "精选画布",
+      "sha256": "2e0f7a227bc1f570844b00604f1e5e41bec39d55d2e43c89907b8f5949983e11"
+    }
+  ],
+  "url": "https://www.liblib.tv/",
+  "width": 1440
+}

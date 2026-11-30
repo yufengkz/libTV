@@ -1,0 +1,46 @@
+{
+  "states": [
+    {
+      "changed": [
+        "tab selected"
+      ],
+      "file": "state-1.png",
+      "index": 0,
+      "kind": "tab",
+      "label": "全网爆款",
+      "sha256": "3cef2286806269beaa6a7b4311a9a831a469b7af8177a175b6846c5fd542af5a"
+    },
+    {
+      "changed": [
+        "tab selected"
+      ],
+      "file": "state-2.png",
+      "index": 1,
+      "kind": "tab",
+      "label": "精选画布",
+      "sha256": "b1275fc3d41950a3a2dc3f9749d8ecc24e2219066da77ba16ee6c370178c4cd9"
+    },
+    {
+      "changed": [
+        "tab selected"
+      ],
+      "file": "state-3.png",
+      "index": 2,
+      "kind": "tab",
+      "label": "短剧漫剧",
+      "sha256": "b31776781610276e5574e9910daed09cadc67653ba0e8f7a9dee07a99bf9c9cf"
+    },
+    {
+      "changed": [
+        "tab selected"
+      ],
+      "file": "state-4.png",
+      "index": 3,
+      "kind": "tab",
+      "label": "商业广告",
+      "sha256": "557e4ff0631d3b104638f3b2fb93642a3054fcd530d32b1ddc793578e188e0a7"
+    }
+  ],
+  "url": "https://www.liblib.tv/",
+  "width": 390
+}
