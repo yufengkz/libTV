@@ -331,6 +331,7 @@ export function InspectorPanel({
                     }
                     className="h-8 w-full rounded-lg border border-white/10 bg-[#101014] px-2 text-[12px] text-white"
                   >
+                    <option value="480p">480p（先出低清草稿）</option>
                     <option value="720p">720p</option>
                     <option value="1080p">1080p</option>
                     <option value="2K">2K</option>

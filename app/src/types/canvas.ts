@@ -74,7 +74,7 @@ export interface CanvasNodeData {
   model?: string;
   seed?: number;
   aspectRatio?: "16:9" | "9:16" | "1:1" | "2.35:1" | "3:4";
-  resolution?: "720p" | "1080p" | "2K" | "4K";
+  resolution?: "480p" | "720p" | "1080p" | "2K" | "4K";
   lightingPreset?: string;
 
   // Image specific

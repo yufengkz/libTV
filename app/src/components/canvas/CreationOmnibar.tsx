@@ -38,7 +38,7 @@ export interface OmnibarGeneratePayload {
   prompt: string;
   model: string;
   aspectRatio: "16:9" | "9:16" | "1:1" | "2.35:1" | "3:4";
-  resolution: "720p" | "1080p" | "2K" | "4K";
+  resolution: "480p" | "720p" | "1080p" | "2K" | "4K";
   duration: 5 | 10 | 15;
   batchCount: 1 | 2 | 4;
   withAudio: boolean;
@@ -930,6 +930,7 @@ export function CreationOmnibar({
                     }
                     className="h-7 w-full rounded border border-white/10 bg-[#101116] px-1.5 text-white"
                   >
+                    <option value="480p">480P</option>
                     <option value="720p">720P</option>
                     <option value="1080p">1080P</option>
                     <option value="2K">2K</option>

@@ -73,13 +73,62 @@ export function resolveProvider(
       : provider.audioModels
     : [];
 
+  // 用户明确选了某个模型时，以模型为准去定位它所属的渠道：
+  // 否则「在 Muse 默认渠道下选了别家的模型（如 seedance-1-pro）」会被静默回落成 muse-video。
+  let chosenProvider = provider;
+  let chosenModels = slotModels;
+  if (overrideModel && !chosenModels.includes(overrideModel)) {
+    const owner = config.providers.find((p) => {
+      if (!p.enabled) return false;
+      if (!(p.apiKey?.trim() || isLocalUrl(p))) return false;
+      const list =
+        capability === "chat"
+          ? p.chatModels
+          : capability === "image"
+          ? p.imageModels
+          : capability === "video"
+          ? p.videoModels
+          : p.audioModels;
+      return (list || []).includes(overrideModel);
+    });
+    if (owner) {
+      chosenProvider = owner;
+      chosenModels =
+        capability === "chat"
+          ? owner.chatModels
+          : capability === "image"
+          ? owner.imageModels
+          : capability === "video"
+          ? owner.videoModels
+          : owner.audioModels;
+    } else {
+      // 选中的模型确实挂在某个渠道上，但那个渠道没启用/没 Key：明确报错，别悄悄改用 Muse 生成
+      const declaredIn = config.providers.find((p) => {
+        const list =
+          capability === "chat"
+            ? p.chatModels
+            : capability === "image"
+            ? p.imageModels
+            : capability === "video"
+            ? p.videoModels
+            : p.audioModels;
+        return (list || []).includes(overrideModel);
+      });
+      if (declaredIn) {
+        throw new Error(
+          `模型「${overrideModel}」属于渠道「${declaredIn.name}」，但该渠道未启用或缺少 API Key，请先在设置里启用并填 Key`
+        );
+      }
+    }
+  }
+
   // 如果旧画布节点残留了历史演示假模型名（不在当前渠道列表里），自动回落到全局默认/渠道首个真实模型
   const validOverride =
-    overrideModel && (slotModels.length === 0 || slotModels.includes(overrideModel))
+    overrideModel && (chosenModels.length === 0 || chosenModels.includes(overrideModel))
       ? overrideModel
       : undefined;
-  const model = validOverride || defaultModel || slotModels[0] || "";
-  return { config, provider, model };
+  const model = validOverride || defaultModel || chosenModels[0] || "";
+  return { config, provider: chosenProvider, model };
 }
 
 // 将「比例 + 分辨率档位」折算为 OpenAI 兼容尺寸
@@ -96,6 +145,7 @@ export function aspectToSize(aspectRatio?: string, resolution?: string): string 
   };
   const [rw, rh] = RATIOS[ar] || RATIOS["16:9"];
   const TIER_LONG_EDGE: Record<string, number> = {
+    "480p": 854,
     "720p": 1280,
     "1k": 1024,
     "1080p": 1920,

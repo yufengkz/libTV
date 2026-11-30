@@ -1091,7 +1091,18 @@ export function CanvasNodeCard({
               <select
                 aria-label="选择生图模型"
                 value={effectiveImageModel}
-                onChange={(e) => onUpdateData(node.id, { model: e.target.value || undefined })}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  const owner = (appConfig?.providers || []).find(
+                    (p) => p.enabled && p.imageModels.includes(value)
+                  );
+                  onUpdateData(
+                    node.id,
+                    value
+                      ? { model: value, providerId: owner?.id }
+                      : { model: undefined, providerId: undefined }
+                  );
+                }}
                 className="h-7 min-w-0 flex-1 rounded-md border border-white/10 bg-[#111114] px-2 text-[11px] font-medium text-white focus:border-[#09caf5] focus:outline-none"
               >
                 <option value="">
@@ -1243,7 +1254,18 @@ export function CanvasNodeCard({
               <select
                 aria-label="选择视频模型"
                 value={effectiveVideoModel}
-                onChange={(e) => onUpdateData(node.id, { model: e.target.value || undefined })}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  const owner = (appConfig?.providers || []).find(
+                    (p) => p.enabled && p.videoModels.includes(value)
+                  );
+                  onUpdateData(
+                    node.id,
+                    value
+                      ? { model: value, providerId: owner?.id }
+                      : { model: undefined, providerId: undefined }
+                  );
+                }}
                 className="h-7 min-w-0 flex-1 rounded-md border border-white/10 bg-[#111114] px-2 text-[11px] font-medium text-white focus:border-[#34d399] focus:outline-none"
               >
                 <option value="">

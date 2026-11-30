@@ -110,6 +110,39 @@
         "紧张悬疑男声": "zh-CN-YunxiNeural",
         "古风戏腔": "zh-CN-XiaoyiNeural"
       }
+    },
+    {
+      "id": "custom-mx3dvq5h",
+      "name": "BeefTV",
+      "protocol": "openai",
+      "baseUrl": "https://beeftv.cn/v1",
+      "apiKey": "sk-f3CYxLI1lBr2Y9yaLSQGwVUcI8RdLfzV2pJDZFk4lkq9xUO3",
+      "enabled": true,
+      "chatModels": [
+        "deepseek-v4-pro",
+        "deepseek-v4.1-flash",
+        "dola-seedream-5-0-flash-260915",
+        "dola-seedream-5-0-pro-260628",
+        "dola-seedream-5-5-261028",
+        "glm-5.3-flash",
+        "gpt-image-2.5",
+        "gpt-image-2.5-flare",
+        "gpt-image-2.5-sunburst",
+        "gpt-image-2.6",
+        "gpt-image-2.6-flare",
+        "gpt-image-2.6-sunburst",
+        "gpt-4o-mini"
+      ],
+      "imageModels": [
+        "dola-seedream-5-5-261028"
+      ],
+      "videoModels": [
+        "seedance-2.0-fast"
+      ],
+      "audioModels": [
+        "tts-1"
+      ],
+      "videoEndpointPath": "/videos"
     }
   ],
   "defaults": {
