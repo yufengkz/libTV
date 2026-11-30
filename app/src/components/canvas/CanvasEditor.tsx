@@ -918,6 +918,97 @@ export function CanvasEditor() {
     [getDownstreamIds]
   );
 
+  // ===== 云端视频任务的后台续查 =====
+  // 生成 10 秒 480p 这类片子要 9 分钟以上，等不到就转后台轮询：页面刷新/继续编辑都不影响，
+  // 出片后自动写回节点，失败才置错，避免「明明生成成功却报超时、节点空着」。
+  const pendingVideoPollersRef = useRef<Map<string, number>>(new Map());
+
+  const finishPendingVideo = useCallback(
+    (nodeId: string, url: string) => {
+      const cur = projectRef.current;
+      const node = cur?.nodes.find((n) => n.id === nodeId);
+      const prevHist = Array.isArray(node?.data.history) ? [...node!.data.history!] : [];
+      const nextHist = [
+        ...prevHist,
+        {
+          id: nextId("hist"),
+          url,
+          kind: "video" as const,
+          prompt: node?.data.prompt || "",
+          model: node?.data.model || "",
+          createdAt: Date.now(),
+        },
+      ].slice(-20);
+      updateNodeData(nodeId, {
+        generatedVideoUrl: url,
+        history: nextHist,
+        activeHistoryIndex: nextHist.length - 1,
+        pendingVideoTaskId: undefined,
+        pendingVideoProviderId: undefined,
+        lastError: undefined,
+      });
+      updateNode(nodeId, { status: "done", progress: 100 });
+      showToast("云端视频已出片，已写回节点");
+    },
+    [showToast, updateNode, updateNodeData]
+  );
+
+  const startPendingVideoPoll = useCallback(
+    (nodeId: string, taskId: string, providerId?: string) => {
+      if (pendingVideoPollersRef.current.has(nodeId)) return;
+      let ticks = 0;
+      let fails = 0;
+      const timer = window.setInterval(async () => {
+        ticks += 1;
+        try {
+          const polled = await apiClient.pollVideo(taskId, providerId);
+          fails = 0;
+          if (polled.status === "succeeded" && polled.videoUrl) {
+            window.clearInterval(timer);
+            pendingVideoPollersRef.current.delete(nodeId);
+            finishPendingVideo(nodeId, polled.videoUrl);
+            return;
+          }
+          if (polled.status === "failed") {
+            window.clearInterval(timer);
+            pendingVideoPollersRef.current.delete(nodeId);
+            updateNodeData(nodeId, {
+              lastError: polled.error || "视频生成失败",
+              pendingVideoTaskId: undefined,
+              pendingVideoProviderId: undefined,
+            });
+            updateNode(nodeId, { status: "error" });
+            return;
+          }
+          updateNode(nodeId, { status: "running", progress: polled.progress || 95 });
+        } catch {
+          fails += 1;
+          // 网络抖动重试几次，连续失败才放弃
+          if (fails >= 5) {
+            window.clearInterval(timer);
+            pendingVideoPollersRef.current.delete(nodeId);
+          }
+        }
+        if (ticks >= 1200) {
+          window.clearInterval(timer);
+          pendingVideoPollersRef.current.delete(nodeId);
+        }
+      }, 6000);
+      pendingVideoPollersRef.current.set(nodeId, timer as unknown as number);
+    },
+    [finishPendingVideo, updateNode, updateNodeData]
+  );
+
+  // 打开/切换工程时，把上次没等到的云端任务接回来继续查
+  useEffect(() => {
+    if (!hydratedRef.current || !project?.id) return;
+    project.nodes.forEach((n) => {
+      if (n.data?.pendingVideoTaskId && n.status === "running") {
+        startPendingVideoPoll(n.id, n.data.pendingVideoTaskId, n.data.pendingVideoProviderId);
+      }
+    });
+  }, [project?.id, project?.nodes, startPendingVideoPoll]);
+
   // Add node at world coordinates（内置防重叠避让 + 支持上游/下游自动连线）
   const addNodeAt = useCallback(
     (
@@ -1696,7 +1787,9 @@ export function CanvasEditor() {
             );
             let finalVideoUrl = created.videoUrl;
             if (!finalVideoUrl && created.taskId) {
-              for (let poll = 0; poll < 150; poll++) {
+              // BeefTV 的 10 秒 480p 片子实测要 9 分钟以上，原来的 8.7 分钟上限会误判超时；
+              // 这里放宽到 ~35 分钟，还没出片就转后台继续查，不把任务判死。
+              for (let poll = 0; poll < 600; poll++) {
                 if (opts?.signal?.aborted) throw new DOMException("Canceled", "AbortError");
                 await new Promise((r) => setTimeout(r, 3500));
                 const polled = await apiClient.pollVideo(
@@ -1719,6 +1812,24 @@ export function CanvasEditor() {
                 if (polled.status === "failed") {
                   throw new Error(polled.error || "视频生成任务失败");
                 }
+              }
+              if (!finalVideoUrl) {
+                // 转后台：节点保留任务 id，页面刷新后也会自动续查
+                updateNodeData(nodeId, {
+                  pendingVideoTaskId: created.taskId,
+                  pendingVideoProviderId: created.providerId,
+                });
+                updateNode(nodeId, { status: "running", progress: 99 });
+                startPendingVideoPoll(nodeId, created.taskId, created.providerId);
+                upsertJob({
+                  ...jobBase,
+                  usedRealApi: true,
+                  model: created.model,
+                  progress: 99,
+                  message: "云端仍在渲染，已转后台继续查询（可继续编辑画布）",
+                });
+                showToast("视频仍在云端渲染，已转后台续查，出片后会自动落到节点上");
+                return;
               }
             }
             if (!finalVideoUrl) {
@@ -1865,7 +1976,7 @@ export function CanvasEditor() {
         }
       }
     },
-    [appConfig, showToast, updateNode, updateNodeData, upsertJob]
+    [appConfig, showToast, updateNode, updateNodeData, upsertJob, startPendingVideoPoll]
   );
 
   // Stop currently running DAG pipeline (全链路 AbortSignal)

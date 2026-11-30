@@ -75,6 +75,9 @@ export interface CanvasNodeData {
   seed?: number;
   aspectRatio?: "16:9" | "9:16" | "1:1" | "2.35:1" | "3:4";
   resolution?: "480p" | "720p" | "1080p" | "2K" | "4K";
+  /** 云端视频任务还在跑（本地等待超时后转后台续查） */
+  pendingVideoTaskId?: string;
+  pendingVideoProviderId?: string;
   lightingPreset?: string;
 
   // Image specific
