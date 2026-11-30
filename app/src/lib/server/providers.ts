@@ -503,45 +503,63 @@ export async function createVideoTask(params: {
     /^https?:\/\/(127\.0\.0\.1|localhost)/i.test(provider.baseUrl || "") ||
     /^(muse|doubao)/i.test(model || "");
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(key ? { Authorization: `Bearer ${key}` } : {}),
-    },
-    body: JSON.stringify({
-      model: model || "sora-2",
-      prompt: params.prompt,
-      seconds: params.duration || 5,
-      duration: params.duration || 5,
-      aspect_ratio: params.aspectRatio === "2.35:1" ? "16:9" : params.aspectRatio || "16:9",
-      ...(params.resolution
-        ? { resolution: params.resolution, size: aspectToSize(params.aspectRatio, params.resolution) }
-        : {}),
-      // 音频开关只有本地 Muse 链路认；BeefTV/Volcengine 等会直接 400「unsupported video parameter with_audio」
-      ...(museLike ? { generate_audio: true, with_audio: true } : {}),
-      ...(museLike
-        ? payloadRefs.length > 0
-          ? { images: payloadRefs }
-          : {}
-        : {
-            ...(firstFrame ? { image: firstFrame, first_frame_image: firstFrame } : {}),
-            ...(tailFrame ? { last_frame_image: tailFrame, tail_image: tailFrame } : {}),
-          }),
-    }),
-    signal: AbortSignal.timeout(120_000),
-  });
+  const payload: Record<string, unknown> = {
+    model: model || "sora-2",
+    prompt: params.prompt,
+    seconds: params.duration || 5,
+    duration: params.duration || 5,
+    aspect_ratio: params.aspectRatio === "2.35:1" ? "16:9" : params.aspectRatio || "16:9",
+    ...(params.resolution
+      ? { resolution: params.resolution, size: aspectToSize(params.aspectRatio, params.resolution) }
+      : {}),
+    // 音频开关只有本地 Muse 链路认；BeefTV/Volcengine 等会直接 400「unsupported video parameter with_audio」
+    ...(museLike ? { generate_audio: true, with_audio: true } : {}),
+    ...(museLike
+      ? payloadRefs.length > 0
+        ? { images: payloadRefs }
+        : {}
+      : {
+          ...(firstFrame ? { image: firstFrame, first_frame_image: firstFrame } : {}),
+          ...(tailFrame ? { last_frame_image: tailFrame } : {}),
+        }),
+  };
 
-  if (!res.ok) {
-    throw new Error(`视频任务创建失败 (${res.status}): ${(await res.text()).slice(0, 260)}`);
+  // 各家中转的字段白名单不一致（BeefTV 会 400「unsupported video parameter xxx」）。
+  // 遇到这种校验错误就摘掉该字段重试（400 不会真的建任务，可以安全重试），避免逐个人工排雷。
+  let data: Record<string, unknown> | null = null;
+  let lastError = "";
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(key ? { Authorization: `Bearer ${key}` } : {}),
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(120_000),
+    });
+    if (res.ok) {
+      data = (await res.json()) as Record<string, unknown>;
+      break;
+    }
+    const text = await res.text();
+    lastError = text;
+    const bad = /unsupported video parameter ([A-Za-z0-9_]+)/i.exec(text);
+    if (bad && Object.prototype.hasOwnProperty.call(payload, bad[1])) {
+      delete payload[bad[1]];
+      continue;
+    }
+    throw new Error(`视频任务创建失败 (${res.status}): ${text.slice(0, 260)}`);
+  }
+  if (!data) {
+    throw new Error(`视频任务创建失败: ${lastError.slice(0, 260) || "上游连续拒绝参数"}`);
   }
 
-  const data = await res.json();
   const directUrl =
-    data.video_url ||
-    data.url ||
-    data.output?.video_url ||
-    data.data?.[0]?.url;
+    (data.video_url as string) ||
+    (data.url as string) ||
+    ((data.output as Record<string, unknown> | undefined)?.video_url as string) ||
+    ((data.data as Array<{ url?: string }> | undefined)?.[0]?.url as string);
 
   if (directUrl) {
     const remoteVideoUrl = absolutizeMediaUrl(directUrl, base);
@@ -567,7 +585,10 @@ export async function createVideoTask(params: {
     };
   }
 
-  const taskId = data.id || data.task_id || data.data?.id;
+  const taskId =
+    (data.id as string | undefined) ||
+    (data.task_id as string | undefined) ||
+    ((data.data as { id?: string } | undefined)?.id as string | undefined);
   if (!taskId) {
     throw new Error("上游未返回视频任务 ID 或视频地址");
   }
